@@ -317,11 +317,11 @@ function renderMonths(){seedMonth();
  openMonth(curMonth,true)}
 function openMonth(i,keep){curMonth=i;
  if(i==12){document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==12));
-  monthDetail.innerHTML=`<h3>المجمع — كل الشهور</h3><div class="uploads">${SRCNAMES.map(n=>`<label class="up"><b>${n}</b><span>ارفع شيت ${n} المجمع وهيتوزع على الشهور</span><span class="st">اختيار ملف</span><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files)"></label>`).join('')}</div><button type="button" onclick="resetMonthSheets()" style="padding:12px 18px;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-weight:800;cursor:pointer">Reset التوتال — كل الشهور</button>`;
+  monthDetail.innerHTML=`<h3>المجمع — كل الشهور</h3><div class="uploads">${SRCNAMES.map(n=>`<label class="up"><b>${n}</b><span>ارفع شيت ${n} المجمع وهيتوزع على الشهور</span><span class="st">اختيار ملف</span><span class="st" style="color:#b91c1c;font-weight:800;cursor:pointer" onclick="event.preventDefault();event.stopPropagation();clearMonthSheet('${n}')">مسح شيت ${n} بس ✕</span><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files)"></label>`).join('')}</div><button type="button" onclick="resetMonthSheets()" style="padding:12px 18px;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-weight:800;cursor:pointer">Reset التوتال — كل الشهور</button>`;
   renderMonthCharts();return}document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==i));
  let d=MONTHDATA[i]||{sheets:0};
  monthDetail.innerHTML=`<h3>شهر ${MONTHNAMES[i]} — ارفع نفس الشيتات</h3>
- <div class="uploads">${SRCNAMES.map(n=>`<label class="up ${d.src&&d.src[n]?'done':''}"><b>${n}</b><span>ارفع شيت ${n} بتاع ${MONTHNAMES[i]}</span><span class="st">${d.src&&d.src[n]?'اترفع ✓ • '+(d.src[n].length-1)+' صف':'اختيار ملف'}</span><span class="st">${d.src&&d.src[n]?branchNames(d.src[n]):''}</span><span class="st">${d.src&&d.src[n]?countedRows(d.src[n])+' صف اتحسب من '+(d.src[n].length-1):''}</span><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files)"></label>`).join('')}</div>
+ <div class="uploads">${SRCNAMES.map(n=>`<label class="up ${d.src&&d.src[n]?'done':''}"><b>${n}</b><span>ارفع شيت ${n} بتاع ${MONTHNAMES[i]}</span><span class="st">${d.src&&d.src[n]?'اترفع ✓ • '+(d.src[n].length-1)+' صف':'اختيار ملف'}</span><span class="st">${d.src&&d.src[n]?branchNames(d.src[n]):''}</span><span class="st">${d.src&&d.src[n]?countedRows(d.src[n])+' صف اتحسب من '+(d.src[n].length-1):''}</span><span class="st" style="color:#b91c1c;font-weight:800;cursor:pointer" onclick="event.preventDefault();event.stopPropagation();clearMonthSheet('${n}')">مسح شيت ${n} بس ✕</span><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files)"></label>`).join('')}</div>
  <div class="field"><label>أو ملف Excel كامل فيه كل الشيتات</label><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthFile(this.files)"></div><button type="button" onclick="resetOneMonth(${i})" style="padding:12px 18px;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-weight:800;cursor:pointer">Reset شهر ${MONTHNAMES[i]} بس</button>`;
  renderMonthCharts()}
 async function uploadMonthSheet(name,files){if(!files||!files.length)return;
@@ -403,6 +403,10 @@ function resetSheets(){SRCNAMES.forEach(n=>{SOURCES[n]=(SOURCES[n]&&SOURCES[n][0
  UPLOADED.clear();recompute();renderUploads();fbSave()}
 function countedRows(rows){let codes=ROWS.filter(r=>r.type=='branch').map(r=>+r.code);
    return (rows||[]).slice(1).filter(r=>codes.includes(+r[4])).length}
+function clearMonthSheet(name){let months=curMonth==12?[0,1,2,3,4,5,6,7,8,9,10,11]:[curMonth];
+   months.forEach(i=>{let d=MONTHDATA[i];if(d&&d.src&&d.src[name]){delete d.src[name];
+    d.sheets=Object.keys(d.src).length;d.achs=monthAchsFromSources(d.src)}});
+   saveMonths();renderMonths()}
 function resetOneMonth(i){delete MONTHDATA[i];if(i==11)MONTHDATA._cleared=true;saveMonths();renderMonths()}
 function resetMonthSheets(){MONTHDATA={_cleared:true};saveMonths();renderMonths()}
 function saveDays(){try{localStorage.setItem('dream2000days',JSON.stringify({t:daysTotal.value,p:daysPassed.value}))}catch(e){}
