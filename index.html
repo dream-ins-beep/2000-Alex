@@ -309,8 +309,7 @@ let curMonth=11,mCharts={};
 function monthAchsFromSources(src){const sum=(sheet,col,key,classId)=>(src[sheet]||[]).reduce((s,row)=>{if(!row||+row[4]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
  let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=SRC.map(s=>sum(s[0],s[1],r.code,s[2])));
  out['__area']=CATS.map((_,i)=>Object.keys(out).reduce((s,b)=>s+out[b][i],0));return out}
-function seedMonth(){if(!MONTHDATA[11]&&!MONTHDATA._cleared){let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=[...r.achs]);
- let area=ROWS.find(r=>r.type=='area');out['__area']=[...area.achs];MONTHDATA[11]={achs:out,sheets:6}}}
+function seedMonth(){if(MONTHDATA[11]&&!MONTHDATA[11].src)delete MONTHDATA[11]}
 function saveMonths(){try{localStorage.setItem('dream2000months',JSON.stringify(MONTHDATA))}catch(e){}if(typeof fbSave=='function')fbSave()}
 function renderMonths(){seedMonth();
  monthGrid.innerHTML=MONTHNAMES.map((n,i)=>{let d=MONTHDATA[i];let has=d&&d.achs&&Object.values(d.achs).some(a=>a&&a.some(v=>v));return `<div class="month ${has?'ready':''} ${i==curMonth?'on':''}" onclick="openMonth(${i})"><b>${n}</b><span>${has?'فيه داتا ✓':'لسه فاضي'}</span></div>`}).join('')+`<div class="month ready ${curMonth==12?'on':''}" onclick="openMonth(12)"><b>المجمع</b><span>كل الشهور</span></div>`;
@@ -394,8 +393,8 @@ function sourcesFromBook(book){let out={};
   if(head.includes('sales person id')&&head.includes('itemclassid')){out['Sheet2']=book[sn];break}}
  return out}
 function mergeRows(oldRows,newRows){if(!oldRows||oldRows.length<=1)return newRows;
- let head=(newRows[0]||[]).join('|');
- return oldRows.concat(newRows.slice(1).filter(r=>r.join('|')!=head))}
+ let head=(newRows[0]||[]).join('|');let seen=new Set(oldRows.map(r=>r.join('|')));
+ return oldRows.concat(newRows.slice(1).filter(r=>{let k=r.join('|');if(k==head||seen.has(k))return false;seen.add(k);return true}))}
 function branchNames(rows){let map=[['bitash','البطاش'],['city center','City Center'],['raml','الرمل'],['san stefano','سان ستيفانو'],['smouha','سموحة'],['mansheya','المنشية'],['sidi gaber','سيدي جابر']];
  let out=[];(rows||[]).slice(1).forEach(r=>{let v=String(r[5]||'').trim();if(!v)return;
   let low=v.toLowerCase();let m=map.find(x=>low.includes(x[0]));let name=m?m[1]:v;
