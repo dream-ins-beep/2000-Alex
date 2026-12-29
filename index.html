@@ -306,21 +306,24 @@ file.onchange=async e=>{for(let f of e.target.files){let book=await parseWorkboo
 const MONTHNAMES=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 let MONTHDATA={};try{MONTHDATA=JSON.parse(localStorage.getItem('dream2000months')||'{}')}catch(e){}
 let curMonth=11,mCharts={};
-function monthAchsFromSources(src){const sum=(sheet,col,key,classId)=>(src[sheet]||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[4]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
+function monthAchsFromSources(src){const sum=(sheet,col,key,classId)=>(src[sheet]||[]).reduce((s,row)=>{if(!row||+row[4]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
  let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=SRC.map(s=>sum(s[0],s[1],r.code,s[2])));
  out['__area']=CATS.map((_,i)=>Object.keys(out).reduce((s,b)=>s+out[b][i],0));return out}
 function seedMonth(){if(!MONTHDATA[11]&&!MONTHDATA._cleared){let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=[...r.achs]);
  let area=ROWS.find(r=>r.type=='area');out['__area']=[...area.achs];MONTHDATA[11]={achs:out,sheets:6}}}
 function saveMonths(){try{localStorage.setItem('dream2000months',JSON.stringify(MONTHDATA))}catch(e){}if(typeof fbSave=='function')fbSave()}
 function renderMonths(){seedMonth();
- monthGrid.innerHTML=MONTHNAMES.map((n,i)=>{let d=MONTHDATA[i];let has=d&&d.achs&&Object.values(d.achs).some(a=>a&&a.some(v=>v));return `<div class="month ${has?'ready':''} ${i==curMonth?'on':''}" onclick="openMonth(${i})"><b>${n}</b><span>${has?'فيه داتا ✓':'لسه فاضي'}</span></div>`}).join('')+`<div class="month ready"><b>المجمع</b><span>كل الشهور</span></div>`;
+ monthGrid.innerHTML=MONTHNAMES.map((n,i)=>{let d=MONTHDATA[i];let has=d&&d.achs&&Object.values(d.achs).some(a=>a&&a.some(v=>v));return `<div class="month ${has?'ready':''} ${i==curMonth?'on':''}" onclick="openMonth(${i})"><b>${n}</b><span>${has?'فيه داتا ✓':'لسه فاضي'}</span></div>`}).join('')+`<div class="month ready ${curMonth==12?'on':''}" onclick="openMonth(12)"><b>المجمع</b><span>كل الشهور</span></div>`;
  mBranch.innerHTML='<option value="__area">كل الفروع (3090)</option>'+[...new Set(ROWS.filter(r=>r.type=='branch').map(r=>r.branch))].map(b=>`<option>${b}</option>`).join('');
  openMonth(curMonth,true)}
-function openMonth(i,keep){curMonth=i;document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==i));
+function openMonth(i,keep){curMonth=i;
+ if(i==12){document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==12));
+  monthDetail.innerHTML=`<h3>المجمع — كل الشهور</h3><div class="uploads">${SRCNAMES.map(n=>`<label class="up"><b>${n}</b><span>ارفع شيت ${n} المجمع وهيتوزع على الشهور</span><span class="st">اختيار ملف</span><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files)"></label>`).join('')}</div><button type="button" onclick="resetMonthSheets()" style="padding:12px 18px;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-weight:800;cursor:pointer">Reset التوتال — كل الشهور</button>`;
+  renderMonthCharts();return}document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==i));
  let d=MONTHDATA[i]||{sheets:0};
  monthDetail.innerHTML=`<h3>شهر ${MONTHNAMES[i]} — ارفع نفس الشيتات</h3>
- <div class="uploads">${SRCNAMES.map(n=>`<label class="up ${d.src&&d.src[n]?'done':''}"><b>${n}</b><span>ارفع شيت ${n} بتاع ${MONTHNAMES[i]}</span><span class="st">${d.src&&d.src[n]?'اترفع ✓ • '+(d.src[n].length-1)+' صف':'اختيار ملف'}</span><span class="st">${d.src&&d.src[n]?branchNames(d.src[n]):''}</span><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files)"></label>`).join('')}</div>
- <div class="field"><label>أو ملف Excel كامل فيه كل الشيتات</label><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthFile(this.files)"></div><button type="button" onclick="resetMonthSheets()" style="padding:12px 18px;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-weight:800;cursor:pointer">Reset Sheets</button>`;
+ <div class="uploads">${SRCNAMES.map(n=>`<label class="up ${d.src&&d.src[n]?'done':''}"><b>${n}</b><span>ارفع شيت ${n} بتاع ${MONTHNAMES[i]}</span><span class="st">${d.src&&d.src[n]?'اترفع ✓ • '+(d.src[n].length-1)+' صف':'اختيار ملف'}</span><span class="st">${d.src&&d.src[n]?branchNames(d.src[n]):''}</span><span class="st">${d.src&&d.src[n]?countedRows(d.src[n])+' صف اتحسب من '+(d.src[n].length-1):''}</span><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files)"></label>`).join('')}</div>
+ <div class="field"><label>أو ملف Excel كامل فيه كل الشيتات</label><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthFile(this.files)"></div><button type="button" onclick="resetOneMonth(${i})" style="padding:12px 18px;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-weight:800;cursor:pointer">Reset شهر ${MONTHNAMES[i]} بس</button>`;
  renderMonthCharts()}
 async function uploadMonthSheet(name,files){if(!files||!files.length)return;
  for(let f of files){let book=await parseWorkbook(f);
@@ -399,6 +402,9 @@ function branchNames(rows){let map=[['bitash','البطاش'],['city center','Ci
   if(!out.includes(name))out.push(name)});return out.join(' • ')}
 function resetSheets(){SRCNAMES.forEach(n=>{SOURCES[n]=(SOURCES[n]&&SOURCES[n][0])?[SOURCES[n][0]]:[]});
  UPLOADED.clear();recompute();renderUploads();fbSave()}
+function countedRows(rows){let codes=ROWS.filter(r=>r.type=='branch').map(r=>+r.code);
+   return (rows||[]).slice(1).filter(r=>codes.includes(+r[4])).length}
+function resetOneMonth(i){delete MONTHDATA[i];if(i==11)MONTHDATA._cleared=true;saveMonths();renderMonths()}
 function resetMonthSheets(){MONTHDATA={_cleared:true};saveMonths();renderMonths()}
 function saveDays(){try{localStorage.setItem('dream2000days',JSON.stringify({t:daysTotal.value,p:daysPassed.value}))}catch(e){}
  renderAll();if(typeof fbSave=='function')fbSave()}
@@ -434,7 +440,7 @@ function rowMonth(v){if(v==null||v==='')return -1;
  let d=new Date(s);return isNaN(d)?-1:d.getMonth()}
 function distributeMonthRows(name,rows){let head=rows[0]||[],groups={};
  let dc=head.findIndex(x=>String(x).toLowerCase().includes('finperiod')||String(x).toLowerCase().includes('date'));if(dc<0)dc=8;
- rows.slice(1).forEach(r=>{let m=rowMonth(r[dc]);if(m<0)m=curMonth;(groups[m]=groups[m]||[]).push(r)});
+ rows.slice(1).forEach(r=>{let m=rowMonth(r[dc]);if(m<0||m>11)m=curMonth<12?curMonth:11;(groups[m]=groups[m]||[]).push(r)});
  Object.keys(groups).forEach(m=>{let d=MONTHDATA[m]=MONTHDATA[m]||{src:{},sheets:0};d.src=d.src||{};
   d.src[name]=mergeRows(d.src[name],[head].concat(groups[m]));
   d.sheets=Object.keys(d.src).length;d.achs=monthAchsFromSources(d.src)})}
