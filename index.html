@@ -170,7 +170,7 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 <div class="card" id="monthDetail"></div>
 <div class="toolbar"><div class="field"><label>تقارن مين؟</label><select id="mBranch" onchange="renderMonthCharts()"></select></div>
 <div class="field"><label>القياس</label><select id="mMetric" onchange="renderMonthCharts()"><option value="ach">التحقيق الفعلي</option><option value="pct">نسبة من التارجت %</option></select></div></div>
-<h3 style="font-family:Cairo;color:var(--navy)">مقارنة كل Category بين الشهور</h3>
+<div class="card" id="mTotal"></div><h3 style="font-family:Cairo;color:var(--navy)">مقارنة كل Category بين الشهور</h3>
 <div class="mcharts" id="mCatCharts"></div>
 <h3 style="font-family:Cairo;color:var(--navy);margin-top:20px">الحاجات اللي قدام الموبايل — Attach Rate بين الشهور</h3>
 <div class="mcharts" id="mAttachCharts"></div>
@@ -309,11 +309,11 @@ let curMonth=11,mCharts={};
 function monthAchsFromSources(src){const sum=(sheet,col,key,classId)=>(src[sheet]||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[4]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
  let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=SRC.map(s=>sum(s[0],s[1],r.code,s[2])));
  out['__area']=CATS.map((_,i)=>Object.keys(out).reduce((s,b)=>s+out[b][i],0));return out}
-function seedMonth(){if(!MONTHDATA[11]){let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=[...r.achs]);
+function seedMonth(){if(!MONTHDATA[11]&&!MONTHDATA._cleared){let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=[...r.achs]);
  let area=ROWS.find(r=>r.type=='area');out['__area']=[...area.achs];MONTHDATA[11]={achs:out,sheets:6}}}
 function saveMonths(){try{localStorage.setItem('dream2000months',JSON.stringify(MONTHDATA))}catch(e){}if(typeof fbSave=='function')fbSave()}
 function renderMonths(){seedMonth();
- monthGrid.innerHTML=MONTHNAMES.map((n,i)=>{let d=MONTHDATA[i];return `<div class="month ${d?'ready':''} ${i==curMonth?'on':''}" onclick="openMonth(${i})"><b>${n}</b><span>${d?'فيه داتا ✓':'لسه فاضي'}</span></div>`}).join('');
+ monthGrid.innerHTML=MONTHNAMES.map((n,i)=>{let d=MONTHDATA[i];let has=d&&d.achs&&Object.values(d.achs).some(a=>a&&a.some(v=>v));return `<div class="month ${has?'ready':''} ${i==curMonth?'on':''}" onclick="openMonth(${i})"><b>${n}</b><span>${has?'فيه داتا ✓':'لسه فاضي'}</span></div>`}).join('')+`<div class="month ready"><b>المجمع</b><span>كل الشهور</span></div>`;
  mBranch.innerHTML='<option value="__area">كل الفروع (3090)</option>'+[...new Set(ROWS.filter(r=>r.type=='branch').map(r=>r.branch))].map(b=>`<option>${b}</option>`).join('');
  openMonth(curMonth,true)}
 function openMonth(i,keep){curMonth=i;document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==i));
@@ -336,6 +336,7 @@ function mBar(id,labels,data,color){if(mCharts[id])mCharts[id].destroy();
 function renderMonthCharts(){let br=mBranch.value||'__area',metric=mMetric.value;
  let targetRow=br=='__area'?ROWS.find(r=>r.type=='area'):ROWS.find(r=>r.type=='branch'&&r.branch==br);
  let val=(i,ci)=>{let d=MONTHDATA[i];if(!d||!d.achs||!d.achs[br])return 0;let a=d.achs[br][ci];return metric=='pct'?(targetRow.targets[ci]?+(a/targetRow.targets[ci]*100).toFixed(1):0):a};
+ document.getElementById('mTotal').innerHTML='<h3>مجمع كل الشهور</h3><div style="display:flex;flex-wrap:wrap;gap:10px">'+CATS.map((c,ci)=>{let t=MONTHNAMES.reduce((s,_,m)=>s+val(m,ci),0);return `<div style="background:#f4f7fb;border:1px solid var(--line);border-radius:12px;padding:10px 14px"><b>${c[0]}</b><div>${Math.round(t).toLocaleString('en-US')}${metric=='pct'?' %':''}</div></div>`}).join('')+'</div>';
  mCatCharts.innerHTML=CATS.map((c,i)=>`<div class="card"><h3>${c[0]}${metric=='pct'?' %':''}</h3><div class="chart"><canvas id="mc${i}"></canvas></div></div>`).join('');
  CATS.forEach((c,i)=>mBar('mc'+i,MONTHNAMES,MONTHNAMES.map((_,m)=>val(m,i)),i%2?'#16406e':'#0b9b84'));
  let att=[['نسبة الكفر من الموبايل',5],['نسبة السكرين من الموبايل',6],['نسبة التأمين من الموبايل',12],['نسبة الإلكتريك من الموبايل',7],['نسبة Apple من الموبايل',3]];
@@ -398,8 +399,7 @@ function branchNames(rows){let map=[['bitash','البطاش'],['city center','Ci
   if(!out.includes(name))out.push(name)});return out.join(' • ')}
 function resetSheets(){SRCNAMES.forEach(n=>{SOURCES[n]=(SOURCES[n]&&SOURCES[n][0])?[SOURCES[n][0]]:[]});
  UPLOADED.clear();recompute();renderUploads();fbSave()}
-function resetMonthSheets(){let d=MONTHDATA[curMonth];if(d){d.src={};d.sheets=0;d.achs=monthAchsFromSources(d.src)}
- saveMonths();renderMonths()}
+function resetMonthSheets(){MONTHDATA={_cleared:true};saveMonths();renderMonths()}
 function saveDays(){try{localStorage.setItem('dream2000days',JSON.stringify({t:daysTotal.value,p:daysPassed.value}))}catch(e){}
  renderAll();if(typeof fbSave=='function')fbSave()}
 function loadDays(){try{let d=JSON.parse(localStorage.getItem('dream2000days')||'null');
