@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DREAM 2000</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DREAM 2000"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@500;700;800;900&family=Scheherazade+New:wght@400;500;600;700&family=El+Messiri:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,700" rel="stylesheet">
+<style>
+:root{--navy:#0a1f3d;--teal:#0b9b84;--gold:#d4a017;--line:#d9e2ec;--muted:#64748b}
+*{box-sizing:border-box;font-family:Tajawal,Cairo,sans-serif}body{margin:0;background:linear-gradient(180deg,#f4f7fb,#e8eef6);color:#0f172a;min-height:100vh}
+header{background:linear-gradient(90deg,#081a33,#123a63 65%,#0b4f57);color:#fff;padding:16px 24px 0;box-shadow:0 8px 24px rgba(10,31,61,.28)}
+.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;flex-wrap:wrap;gap:12px}
+.brand{display:flex;align-items:center;gap:13px}.mark{width:50px;height:50px;border-radius:13px;background:linear-gradient(145deg,#e7bc3a,#c9960d);display:grid;place-items:center;font-family:Cairo;font-weight:900;font-size:1.4rem;color:#231a02}
+.brand h1{margin:0;font-family:Cairo;letter-spacing:1.5px;font-size:1.7rem;line-height:1}.brand p{margin:5px 0 0;color:#c7d5e8;font-weight:700}
+.tabs{display:flex;gap:4px}.tab{border:0;background:rgba(255,255,255,.1);color:#dbe7f5;padding:11px 22px;border-radius:12px 12px 0 0;font-weight:900;font-size:1rem;cursor:pointer;border-bottom:3px solid transparent}
+.tab.on{background:#f4f7fb;color:var(--navy);border-bottom-color:var(--gold)}
+main{padding:16px 18px 26px;max-width:1950px;margin:auto}.hidden{display:none}
+.uploads{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+.up{background:#fff;border:2px dashed #b9c9dc;border-radius:15px;padding:15px;text-align:center;cursor:pointer}
+.up:hover,.up.drag{border-color:var(--teal);background:#effaf7}.up b{display:block;font-family:Cairo;font-size:1.12rem;color:var(--navy)}
+.up span{display:block;color:var(--muted);font-weight:800;font-size:.83rem;margin-top:4px}
+.up .st{display:inline-block;margin-top:9px;background:#e9f0f8;color:#33506f;border-radius:999px;padding:3px 12px;font-size:.78rem;font-weight:900}
+.up.done{border-style:solid;border-color:var(--teal)}.up.done .st{background:#d9f6e3;color:#146c2e}.up input{display:none}
+.toolbar{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px;box-shadow:0 5px 16px rgba(15,23,42,.05)}
+.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:.8rem;font-weight:900;color:var(--muted)}
+input,select{height:40px;border:1px solid #c3d0de;border-radius:9px;padding:0 11px;background:#fff;font-weight:700;min-width:145px;outline:none}
+.btn{height:40px;border:0;border-radius:9px;padding:0 18px;background:var(--gold);color:#231a02;font-weight:900;cursor:pointer}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 10px 26px rgba(15,23,42,.08)}
+.wrap{overflow:auto;max-height:76vh}
+table.main{direction:ltr;border-collapse:separate;border-spacing:0;width:100%;min-width:2680px;font-size:.86rem;text-align:center}
+table.main th,table.main td{padding:9px 7px;border-bottom:1px solid #c4d2e2;border-right:1px solid #d7e1ec;white-space:nowrap;background:#fff;font-variant-numeric:tabular-nums}
+table.main thead th{position:sticky;z-index:8}
+table.main thead tr:first-child th{top:0;height:50px;background:linear-gradient(180deg,#123a63,#0a1f3d);color:#fff;font-family:Cairo;font-size:.95rem;border-bottom:3px solid var(--gold);border-right:2px solid #2b5280}
+table.main thead tr:nth-child(2) th{top:50px;height:32px;background:#cfdff0;color:#123a63;font-size:.74rem;letter-spacing:.4px;text-transform:uppercase;border-bottom:3px solid #0a1f3d}
+.w{display:inline-block;margin-left:6px;background:var(--gold);color:#231a02;border-radius:999px;padding:1px 8px;font-size:.72rem;font-weight:900}
+td.g1{background:#f2f7fc!important}thead th.g1{background:#102f57!important}thead tr:nth-child(2) th.g1{background:#bcd2ea!important}
+td.br,td.emp{position:sticky;z-index:5;text-align:left;background:#fbfcfe}
+td.br{left:0;min-width:170px;font-weight:900;color:var(--navy);font-family:Cairo;border-right:2px solid #9db8d2}
+td.emp{left:170px;min-width:255px;font-weight:800;color:#12283f}
+th.f1{left:0;min-width:170px;text-align:left}th.f2{left:170px;min-width:255px;text-align:left}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.72rem;font-weight:900;margin-left:8px}
+.b-branch{background:var(--navy);color:#f5cf5c}.b-emp{background:#e2e8f0;color:#475569}.b-area{background:var(--teal);color:#fff}.b-code{background:#e9f0f8;color:#33506f;font-family:Cairo}
+tbody tr:nth-child(even) td{background:#f7fafd}tbody tr:nth-child(even) td.g1{background:#eaf2fa!important}
+tbody tr:hover td{background:#fff6d9!important}
+tr.group-start td{border-top:4px solid #0a1f3d!important}
+tr.branch-row td{background:#bcd4ee!important;font-weight:800;border-bottom:2px solid #7fa8cf}
+tr.branch-row td.br,tr.branch-row td.emp{background:#a9c6e6!important}
+tr.area-row td{background:#a9e6d2!important;font-weight:900;border-bottom:2px solid #57b894}
+tr.area-row td.br,tr.area-row td.emp{background:#8fdcc0!important}
+tr:not(.branch-row):not(.area-row) td.emp{padding-left:26px;font-weight:700;color:#33475e}
+.pill{display:inline-block;min-width:64px;padding:3px 8px;border-radius:999px;font-weight:900;border:1px solid rgba(0,0,0,.08)}
+.good{background:#d9f6e3;color:#146c2e}.mid{background:#fdf0c2;color:#8a5a00}.bad{background:#ffe0e4;color:#a1122a}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-top:4px solid var(--teal);border-radius:14px;padding:14px}.kpi span{color:var(--muted);font-weight:800;font-size:.85rem}.kpi b{display:block;font-family:Cairo;font-size:1.5rem;color:var(--navy);margin-top:4px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:12px;margin-bottom:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px}.card h3{margin:0 0 11px;font-family:Cairo;color:var(--navy)}.chart{height:315px}
+table.small{direction:ltr;border-collapse:separate;border-spacing:0;width:100%;min-width:980px;font-size:.86rem;text-align:center}
+table.small th,table.small td{padding:8px;border-bottom:1px solid #d7e1ec;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.small thead th{background:var(--navy);color:#fff;font-family:Cairo}
+table.small th.sortable{cursor:pointer}table.small th.sortable:hover{background:#16406e}
+table.small tr.branch-row td{background:#bcd4ee!important}table.small tr.area-row td{background:#a9e6d2!important}
+
+.brand h1{font-family:Cinzel,serif;font-size:2.1rem;background:linear-gradient(90deg,#f7dc7a,#d4a017,#fff3c4);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:4px}
+.brand p{font-family:'Aref Ruqaa',serif;font-size:1.1rem;color:#e8d9a8}
+.card h3{font-family:'Aref Ruqaa',serif;font-size:1.4rem;border-bottom:2px solid #e7cf87;padding-bottom:8px;color:var(--navy)}
+table.main{direction:ltr!important}table.small{direction:ltr!important}
+table.small thead th{background:linear-gradient(180deg,#16406e,#0a1f3d);border-bottom:3px solid var(--gold);padding:11px 8px;font-family:Cairo}
+table.small td{border-bottom:1px solid #c4d2e2;border-right:1px solid #e2eaf3;padding:10px 8px;text-align:center}
+table.small tbody tr:nth-child(even) td{background:#f4f8fc}
+table.small tbody tr:hover td{background:#fff6d9!important}
+td.nm{font-family:Amiri,serif;font-size:1.15rem;font-weight:700;text-align:center!important;color:#12283f}
+td.emp{font-family:Amiri,serif;font-size:1.1rem}
+tr.group-start td{border-top:5px solid #0a1f3d!important}
+.b-emp{background:#e2e8f0;color:#475569}
+
+/* fonts v2 */
+*{font-family:'El Messiri',Tajawal,sans-serif}
+.brand h1{font-family:'Playfair Display',serif!important;font-weight:900;letter-spacing:5px}
+.brand p{font-family:'Scheherazade New',serif!important;font-size:1.35rem;font-weight:700}
+.card h3{font-family:'Scheherazade New',serif!important;font-size:1.65rem;font-weight:700}
+td.nm{font-family:'Scheherazade New',serif!important;font-size:1.35rem;font-weight:700}
+td.emp{font-family:'Scheherazade New',serif!important;font-size:1.25rem;font-weight:700}
+td.br{font-family:'Playfair Display',serif!important;letter-spacing:1px}
+table.main thead th,table.small thead th{font-family:'Playfair Display',serif!important;letter-spacing:.6px}
+.tab,.btn,.field label{font-family:'El Messiri',sans-serif!important;font-weight:700}
+.up b{font-family:'Playfair Display',serif!important;letter-spacing:1px}
+.kpi b{font-family:'Playfair Display',serif!important}
+
+/* compact branch/name */
+td.br,th.f1{width:104px;min-width:104px;max-width:104px;white-space:normal;line-height:1.25;font-size:.78rem;padding:7px 6px}
+td.emp,th.f2{left:104px;width:178px;min-width:178px;max-width:178px;white-space:normal;line-height:1.3;font-size:1.02rem;padding:7px 8px}
+tr:not(.branch-row):not(.area-row) td.emp{padding-left:14px}
+.badge{padding:1px 7px;font-size:.66rem;margin-left:5px}
+table.main{min-width:2450px}
+@media(max-width:720px){td.br,th.f1{width:82px;min-width:82px;max-width:82px}td.emp,th.f2{left:82px;width:138px;min-width:138px;max-width:138px;font-size:.95rem}}
+
+td.br,td.emp,th.f1,th.f2{text-align:center!important;vertical-align:middle}
+tr:not(.branch-row):not(.area-row) td.emp{padding-left:8px}
+
+td.br,th.f1{width:104px;min-width:104px;max-width:104px;white-space:normal!important;line-height:1.25;font-size:.74rem!important;padding:7px 6px;overflow:hidden!important;word-break:break-word;text-align:center!important;vertical-align:middle}
+td.emp,th.f2{left:104px;width:178px;min-width:178px;max-width:178px;white-space:normal!important;line-height:1.35;font-size:.86rem!important;padding:7px 8px;overflow:hidden!important;word-break:break-word;overflow-wrap:anywhere;text-align:center!important;vertical-align:middle}
+.emp .nm-main{display:block;text-align:center}
+.emp .badge{display:inline-block;margin:3px 2px 0;font-size:.62rem;padding:1px 6px;white-space:nowrap}
+table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;padding:2px 6px}
+@media(max-width:720px){td.br,th.f1{width:82px;min-width:82px;max-width:82px}td.emp,th.f2{left:82px;width:138px;min-width:138px;max-width:138px}}
+.months{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.month{background:#fff;border:2px solid var(--line);border-radius:16px;padding:18px 10px;text-align:center;cursor:pointer}
+.month:hover{border-color:var(--teal)}.month.on{border-color:var(--gold);background:#fffaf0}
+.month b{display:block;font-family:Cairo;font-size:1.25rem;color:var(--navy)}
+.month span{display:inline-block;margin-top:8px;background:#e9f0f8;color:#33506f;border-radius:999px;padding:3px 12px;font-size:.78rem;font-weight:900}
+.month.ready span{background:#d9f6e3;color:#146c2e}
+.mcharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+@media(max-width:720px){.charts{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="top"><div class="brand"><img src="logo.jpg" alt="Dream 2000" style="height:54px;border-radius:10px;background:#000"><div><h1>DREAM 2000</h1><p>ابانوب شكري حليم حليم · 3090</p></div></div></div>
+<nav class="tabs"><button class="tab on" onclick="showPage('target',this)">التارجت</button><button class="tab" onclick="showPage('analytics',this)">تحليل البيانات</button><button class="tab" onclick="showPage('months',this)">مقارنة الشهور</button></nav></header>
+<main>
+<section id="page-target">
+<div class="uploads" id="uploads"></div>
+<div class="toolbar">
+<div class="field"><label>ملف Excel كامل</label><input type="file" id="file" accept=".xlsx,.xls"></div>
+<div class="field"><label>أيام الشهر</label><input type="number" id="daysTotal" value="31" onchange="renderAll()"></div>
+<div class="field"><label>الأيام المنقضية</label><input type="number" id="daysPassed" value="22" onchange="renderAll()"></div>
+<div class="field"><label>الفرع</label><select id="branchFilter" onchange="renderTable()"></select></div>
+<div class="field"><label>بحث</label><input id="search" placeholder="الاسم / الكود / الفرع" oninput="renderTable()"></div>
+<div class="field"><label>ترتيب السيلز جوه الفرع</label><select id="tSort" onchange="renderTable()"><option value="none">الترتيب الأصلي</option><option value="bf-desc">Final: الأعلى للأقل</option><option value="bf-asc">Final: الأقل للأعلى</option><option value="bg-desc">EX: الأعلى للأقل</option><option value="bg-asc">EX: الأقل للأعلى</option><option value="bc-desc">Achievement: الأعلى للأقل</option><option value="bc-asc">Achievement: الأقل للأعلى</option><option value="bl-desc">Insurance MTD: الأعلى للأقل</option><option value="bl-asc">Insurance MTD: الأقل للأعلى</option><option value="cat0-desc">Total Target %: الأعلى للأقل</option><option value="cat1-desc">Mobile %: الأعلى للأقل</option><option value="cat4-desc">Accessories %: الأعلى للأقل</option><option value="cat5-desc">Cover %: الأعلى للأقل</option><option value="cat6-desc">Screen %: الأعلى للأقل</option><option value="cat12-desc">Insurance %: الأعلى للأقل</option></select></div><button class="btn" onclick="exportCSV()">تصدير CSV</button></div>
+<div class="sheet"><div class="wrap"><table class="main" id="tbl"></table></div></div>
+</section>
+<section id="page-analytics" class="hidden">
+<div class="toolbar">
+<div class="field"><label>الفرع</label><select id="fBranch" onchange="renderAnalytics()"></select></div>
+<div class="field"><label>تقارن إيه؟</label><select id="fType" onchange="renderAnalytics()"><option value="branch" selected>مقارنة فروع</option><option value="employee">مقارنة سيلز</option><option value="area">3090</option></select></div>
+<div class="field"><label>الصف</label><select id="fRow" onchange="renderAnalytics()"></select></div>
+<div class="field"><label>الفئة الأولى</label><select id="fCat" onchange="renderAnalytics()"></select></div>
+<div class="field"><label>الفئة الثانية</label><select id="fCat2" onchange="renderAnalytics()"></select></div>
+<div class="field"><label>الترتيب</label><select id="fSort" onchange="renderAnalytics()"><option value="bf">Final</option><option value="bg">EX</option><option value="bc">النسبة الموزونة</option><option value="ins">التأمين</option></select></div>
+</div>
+<div class="kpis" id="kpis"></div>
+<div class="charts">
+<div class="card"><h3>نسبة الإنجاز</h3><div class="chart"><canvas id="c1"></canvas></div></div>
+<div class="card"><h3>المساهمة الموزونة</h3><div class="chart"><canvas id="c2"></canvas></div></div>
+<div class="card"><h3>Final / EX</h3><div class="chart"><canvas id="c3"></canvas></div></div>
+<div class="card"><h3 id="c4title">مقارنة الفئات</h3><div class="chart"><canvas id="c4"></canvas></div></div>
+<div class="card"><h3>التأمين</h3><div class="chart"><canvas id="c5"></canvas></div></div>
+<div class="card"><h3>الفجوة المتبقية</h3><div class="chart"><canvas id="c6"></canvas></div></div>
+</div>
+<div class="card"><h3>تفاصيل الفئات</h3><div class="toolbar" style="box-shadow:none;margin-bottom:10px">
+<div class="field"><label>بحث Category</label><input id="dSearch" oninput="renderAnalytics()"></div>
+<div class="field"><label>الحالة</label><select id="dStatus" onchange="renderAnalytics()"><option value="all">الكل</option><option value="good">90% فأكثر</option><option value="mid">45% - 90%</option><option value="bad">أقل من 45%</option></select></div>
+<div class="field"><label>الترتيب</label><select id="dSort" onchange="renderAnalytics()"><option value="p-desc">النسبة: الأعلى للأقل</option><option value="p-asc">النسبة: الأقل للأعلى</option><option value="gap-desc">الفجوة: الأكبر للأصغر</option><option value="w-desc">المساهمة الموزونة</option><option value="ach-desc">المحقق: الأعلى للأقل</option></select></div></div>
+<div class="wrap"><table class="small" id="detail"></table></div></div>
+<div class="card"><h3>نسبة البيع مع الموبايل — Attach Rate</h3><div class="toolbar" style="box-shadow:none;margin-bottom:10px">
+<div class="field"><label>بحث</label><input id="atSearch" oninput="renderAnalytics()"></div>
+<div class="field"><label>الترتيب</label><select id="atSort" onchange="renderAnalytics()">
+<option value="cover-desc">نسبة الكفر: الأعلى للأقل</option><option value="screen-desc">نسبة السكرين: الأعلى للأقل</option>
+<option value="ins-desc">نسبة التأمين: الأعلى للأقل</option><option value="ele-desc">نسبة الإلكتريك: الأعلى للأقل</option>
+<option value="accVal-desc">قيمة الاكسسوار لكل موبايل</option><option value="mob-desc">عدد الموبايلات</option></select></div></div>
+<div class="wrap"><table class="small" id="atTbl"></table></div></div>
+<div class="card"><h3>ASP الموبايل — متوسط سعر الموبايل</h3><div class="toolbar" style="box-shadow:none;margin-bottom:10px">
+<div class="field"><label>بحث</label><input id="aspSearch" oninput="renderAnalytics()"></div><div class="field"><label>الترتيب</label><select id="aspSort" onchange="renderAnalytics()"><option value="asp-desc">ASP: الأعلى للأقل</option><option value="asp-asc">ASP: الأقل للأعلى</option><option value="qty-desc">العدد: الأعلى للأقل</option><option value="amt-desc">القيمة: الأعلى للأقل</option></select></div></div>
+<div class="wrap"><table class="small" id="aspTbl"></table></div></div>
+<div class="card"><h3>أعلى فرع بايع تأمين — بالعدد</h3><div class="toolbar" style="box-shadow:none;margin-bottom:10px">
+<div class="field"><label>بحث</label><input id="insSearch" oninput="renderAnalytics()"></div>
+<div class="field"><label>الترتيب</label><select id="insSort" onchange="renderAnalytics()"><option value="qty-desc">العدد: الأعلى للأقل</option><option value="qty-asc">العدد: الأقل للأعلى</option><option value="amt-desc">القيمة: الأعلى للأقل</option></select></div></div><div class="wrap"><table class="small" id="insTbl"></table></div></div>
+<div class="card"><h3>الترتيب</h3><div class="toolbar" style="box-shadow:none;margin-bottom:10px">
+<div class="field"><label>بحث</label><input id="rSearch" oninput="renderAnalytics()"></div>
+<div class="field"><label>Category جوه الفرع</label><select id="rCat" onchange="renderAnalytics()"></select></div>
+<div class="field"><label>اتجاه الترتيب</label><select id="rDir" onchange="renderAnalytics()"><option value="desc">الأعلى للأقل</option><option value="asc">الأقل للأعلى</option></select></div></div>
+<div class="wrap"><table class="small" id="rank"></table></div></div>
+</section>
+<section id="page-months" class="hidden">
+<div class="months" id="monthGrid"></div>
+<div class="card" id="monthDetail"></div>
+<div class="toolbar"><div class="field"><label>تقارن مين؟</label><select id="mBranch" onchange="renderMonthCharts()"></select></div>
+<div class="field"><label>القياس</label><select id="mMetric" onchange="renderMonthCharts()"><option value="ach">التحقيق الفعلي</option><option value="pct">نسبة من التارجت %</option></select></div></div>
+<h3 style="font-family:Cairo;color:var(--navy)">مقارنة كل Category بين الشهور</h3>
+<div class="mcharts" id="mCatCharts"></div>
+<h3 style="font-family:Cairo;color:var(--navy);margin-top:20px">الحاجات اللي قدام الموبايل — Attach Rate بين الشهور</h3>
+<div class="mcharts" id="mAttachCharts"></div>
+</section>
+</main>
+<script>
+const CATS=[["Total Target",20],["Mobile",5],["Tablet",5],["Apple",6],["Accessories",20],["Cover",5],["Screen",5],["Electric",5],["Air pods",7],["Watch + Band",7],["Lap top",10],["Computer Acc",5],["Insurance",0]];
+const UNITS=['Value','Quantity','Quantity','Quantity','Value','Quantity','Quantity','Quantity','Value','Value','Quantity','Value','Quantity'];
+const SRCNAMES=['Sheet2','Mob','apple','cover','screen','ele'];
+const SRC=[['Sheet2',2,null],['Mob',3,null],['Sheet2',3,25],['apple',3,null],['Sheet2',2,2],['cover',3,null],['screen',3,null],['ele',3,null],['Sheet2',2,16],['Sheet2',2,15],['Sheet2',3,20],['Sheet2',2,18],['Sheet2',3,24]];
+let ROWS=[{"branch": "Raml", "name": "عمرو عرفه عبد الفتاح طه", "code": "8042", "targets": [16300000.0, 522.0, 19.0, 41.0, 611000.0, 165.0, 531.0, 288.0, 541000.0, 427000.0, 9.0, 75000.0, 215.0], "achs": [0.0, 105.0, 0.0, 2.0, 0.0, 49.0, 123.0, 111.0, 0.0, 0.0, 0.0, 0.0, 0.0], "type": "branch"}, {"branch": "Raml", "name": "عبدالرحمن طه السيد وراد محمد", "code": "3762", "targets": [5433333.0, 174.0, 6.0, 14.0, 203667.0, 55.0, 177.0, 96.0, 180333.0, 142333.0, 3.0, 25000.0, 72.0], "achs": [0.0, 35.0, 0.0, 1.0, 0.0, 24.0, 57.0, 49.0, 0.0, 0.0, 0.0, 0.0, 0.0], "type": "employee"}, {"branch": "Raml", "name": "احمد عبداللطيف احمد عبداللطيف", "code": "3848", "targets": [5433333.0, 174.0, 6.0, 14.0, 203667.0, 55.0, 177.0, 96.0, 180333.0, 142333.0, 3.0, 25000.0, 72.0], "achs": [0.0, 31.0, 0.0, 1.0, 0.0, 8.0, 32.0, 38.0, 0.0, 0.0, 0.0, 0.0, 0.0], "type": "employee"}, {"branch": "Raml", "name": "محمد صبري احمد عبد الدايم", "code": "3935", "targets": [5433333.0, 174.0, 6.0, 14.0, 203667.0, 55.0, 177.0, 96.0, 180333.0, 142333.0, 3.0, 25000.0, 72.0], "achs": [0.0, 39.0, 0.0, 0.0, 0.0, 17.0, 34.0, 24.0, 0.0, 0.0, 0.0, 0.0, 0.0], "type": "employee"}, {"branch": "Al-Bitash Alexandria", "name": "Ahmed Sayed Ahmed Abdel-Rahman", "code": "8070", "targets": [11200000.0, 379.0, 14.0, 20.0, 389000.0, 138.0, 353.0, 226.0, 316000.0, 331000.0, 12.0, 81000.0, 126.0], "achs": [4079288.0, 131.0, 8.0, 9.0, 202412.0, 39.0, 171.0, 103.0, 137737.0, 108874.0, 3.0, 16173.0, 45.0], "type": "branch"}, {"branch": "Al-Bitash Alexandria", "name": "Eid El-Sayed Eid Metwaly", "code": "3940", "targets": [3733333.0, 126.0, 5.0, 7.0, 129667.0, 46.0, 118.0, 75.0, 105333.0, 110333.0, 4.0, 27000.0, 42.0], "achs": [1566605.0, 44.0, 5.0, 3.0, 66504.0, 20.0, 71.0, 31.0, 62301.0, 41838.0, 2.0, 2875.0, 23.0], "type": "employee"}, {"branch": "Al-Bitash Alexandria", "name": "Ahmed Ali Mahmoud", "code": "3919", "targets": [3733333.0, 126.0, 5.0, 7.0, 129667.0, 46.0, 118.0, 75.0, 105333.0, 110333.0, 4.0, 27000.0, 42.0], "achs": [1169302.0, 38.0, 1.0, 3.0, 71000.0, 7.0, 45.0, 37.0, 42109.0, 23072.0, 1.0, 8348.0, 7.0], "type": "employee"}, {"branch": "Al-Bitash Alexandria", "name": "Heba allah Elsayed", "code": "3726", "targets": [3733333.0, 126.0, 5.0, 7.0, 129667.0, 46.0, 118.0, 75.0, 105333.0, 110333.0, 4.0, 27000.0, 42.0], "achs": [1344431.0, 49.0, 2.0, 3.0, 64908.0, 12.0, 55.0, 35.0, 34377.0, 43964.0, 0.0, 4950.0, 15.0], "type": "employee"}, {"branch": "City Center Alex", "name": "Abanob (City)", "code": "8087", "targets": [24500000.0, 378.0, 40.0, 93.0, 1600000.0, 298.0, 450.0, 449.0, 741000.0, 768000.0, 27.0, 310000.0, 267.0], "achs": [9579268.0, 125.0, 18.0, 31.0, 400284.0, 135.0, 148.0, 164.0, 243188.0, 136416.0, 12.0, 120238.0, 111.0], "type": "branch"}, {"branch": "City Center Alex", "name": "محمد ابراهيم عبدالسلام ابراهيم", "code": "3632", "targets": [2450000.0, 38.0, 4.0, 9.0, 160000.0, 30.0, 45.0, 45.0, 74100.0, 76800.0, 3.0, 31000.0, 27.0], "achs": [1861034.0, 26.0, 4.0, 5.0, 68679.0, 21.0, 21.0, 36.0, 28962.0, 25404.0, 1.0, 14398.0, 13.0], "type": "employee"}, {"branch": "City Center Alex", "name": "مومن ", "code": "3587", "targets": [4410000.0, 68.0, 7.0, 17.0, 288000.0, 54.0, 81.0, 81.0, 133380.0, 138240.0, 5.0, 55800.0, 48.0], "achs": [1335525.0, 18.0, 4.0, 4.0, 38536.0, 16.0, 27.0, 29.0, 29391.0, 14053.0, 1.0, 34612.0, 10.0], "type": "employee"}, {"branch": "City Center Alex", "name": "Ahmed Ali Abdel Salam", "code": "3719", "targets": [4410000.0, 68.0, 7.0, 17.0, 288000.0, 54.0, 81.0, 81.0, 133380.0, 138240.0, 5.0, 55800.0, 48.0], "achs": [1207047.0, 27.0, -1.0, 5.0, 35778.0, 29.0, 14.0, 17.0, 56842.0, 25645.0, 0.0, 9769.0, 11.0], "type": "employee"}, {"branch": "City Center Alex", "name": "صلاح الدين متولى محمد عبدالغفار ", "code": "3416", "targets": [4410000.0, 68.0, 7.0, 17.0, 288000.0, 54.0, 81.0, 81.0, 133380.0, 138240.0, 5.0, 55800.0, 48.0], "achs": [1754248.0, 19.0, 7.0, 5.0, 64835.0, 20.0, 46.0, 23.0, 26586.0, 36370.0, 4.0, 22726.0, 19.0], "type": "employee"}, {"branch": "City Center Alex", "name": "محمود رمضان حسن عبد الحافظ", "code": "3408", "targets": [4410000.0, 68.0, 7.0, 17.0, 288000.0, 54.0, 81.0, 81.0, 133380.0, 138240.0, 5.0, 55800.0, 48.0], "achs": [1324772.0, 13.0, 1.0, 6.0, 94655.0, 18.0, 29.0, 17.0, 58915.0, 10774.0, 1.0, 18808.0, 13.0], "type": "employee"}, {"branch": "City Center Alex", "name": "احمد محروس عبداللطيف محروس", "code": "3407", "targets": [4410000.0, 68.0, 7.0, 17.0, 288000.0, 54.0, 81.0, 81.0, 133380.0, 138240.0, 5.0, 55800.0, 48.0], "achs": [2096592.0, 22.0, 3.0, 6.0, 97751.0, 30.0, 11.0, 42.0, 42492.0, 24170.0, 5.0, 19925.0, 45.0], "type": "employee"}, {"branch": "city - bitash - Hanouviil", "name": "ابانوب شكري حليم حليم", "code": "3090", "targets": [52000000.0, 1279.0, 73.0, 154.0, 2600000.0, 601.0, 1334.0, 963.0, 1598000.0, 1526000.0, 48.0, 466000.0, 608.0], "achs": [13658556.0, 361.0, 26.0, 42.0, 602696.0, 223.0, 442.0, 378.0, 380925.0, 245290.0, 15.0, 136411.0, 156.0], "type": "area"}],SOURCES={"Sheet2": [["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3726.0, "هبه الله السيد", 1063784.0, 52.0, 8070.0, "Al-Bitash Alexandria", "MOBILES", 1.0, "2026-12-01"], [3726.0, "هبه الله السيد", 61634.0, 115.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3726.0, "هبه الله السيد", 475.0, 1.0, 8070.0, "Al-Bitash Alexandria", "STORAGE AND FLASH MEMORY", 2.0, "2026-12-01"], [3726.0, "هبه الله السيد", 43964.0, 14.0, 8070.0, "Al-Bitash Alexandria", "WATCHES & BANDS", 15.0, "2026-12-01"], [3726.0, "هبه الله السيد", 34377.0, 19.0, 8070.0, "Al-Bitash Alexandria", "AIR PODS", 16.0, "2026-12-01"], [3726.0, "هبه الله السيد", 55498.0, 2.0, 8070.0, "Al-Bitash Alexandria", "GAMING", 17.0, "2026-12-01"], [3726.0, "هبه الله السيد", 4950.0, 7.0, 8070.0, "Al-Bitash Alexandria", "COMPUTER ACCESSORIES", 18.0, "2026-12-01"], [3726.0, "هبه الله السيد", 2799.0, 1.0, 8070.0, "Al-Bitash Alexandria", "SPEAKERS", 2.0, "2026-12-01"], [3726.0, "هبه الله السيد", 30300.0, 15.0, 8070.0, "Al-Bitash Alexandria", "INSURANCE", 24.0, "2026-12-01"], [3726.0, "هبه الله السيد", 46650.0, 2.0, 8070.0, "Al-Bitash Alexandria", "TABLETS AND IPAD", 25.0, "2026-12-01"], [3854.0, "علاء كرم السيد", -1050.0, -1.0, 8070.0, "Al-Bitash Alexandria", "AIR PODS", 16.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 1174586.0, 47.0, 8070.0, "Al-Bitash Alexandria", "MOBILES", 1.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 41051.0, 129.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 2854.0, 4.0, 8070.0, "Al-Bitash Alexandria", "STORAGE AND FLASH MEMORY", 2.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 41838.0, 12.0, 8070.0, "Al-Bitash Alexandria", "WATCHES & BANDS", 15.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 62301.0, 33.0, 8070.0, "Al-Bitash Alexandria", "AIR PODS", 16.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 915.0, 2.0, 8070.0, "Al-Bitash Alexandria", "COMPUTER ACCESSORIES", 18.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 92498.0, 2.0, 8070.0, "Al-Bitash Alexandria", "LAPTOPS", 20.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 1960.0, 2.0, 8070.0, "Al-Bitash Alexandria", "SECURITY CAMERAS", 18.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 22599.0, 1.0, 8070.0, "Al-Bitash Alexandria", "SPEAKERS", 2.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 31700.0, 23.0, 8070.0, "Al-Bitash Alexandria", "INSURANCE", 24.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 74304.0, 5.0, 8070.0, "Al-Bitash Alexandria", "TABLETS AND IPAD", 25.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 19999.0, 1.0, 8070.0, "Al-Bitash Alexandria", "T.V", 33.0, "2026-12-01"], [3919.0, "احمد على محمود", 955085.0, 41.0, 8070.0, "Al-Bitash Alexandria", "MOBILES", 1.0, "2026-12-01"], [3919.0, "احمد على محمود", 53956.0, 95.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3919.0, "احمد على محمود", 8598.0, 2.0, 8070.0, "Al-Bitash Alexandria", "STORAGE AND FLASH MEMORY", 2.0, "2026-12-01"], [3919.0, "احمد على محمود", 23072.0, 6.0, 8070.0, "Al-Bitash Alexandria", "WATCHES & BANDS", 15.0, "2026-12-01"], [3919.0, "احمد على محمود", 42109.0, 21.0, 8070.0, "Al-Bitash Alexandria", "AIR PODS", 16.0, "2026-12-01"], [3919.0, "احمد على محمود", 1199.0, 1.0, 8070.0, "Al-Bitash Alexandria", "GAMING", 17.0, "2026-12-01"], [3919.0, "احمد على محمود", 4348.0, 4.0, 8070.0, "Al-Bitash Alexandria", "COMPUTER ACCESSORIES", 18.0, "2026-12-01"], [3919.0, "احمد على محمود", 44799.0, 1.0, 8070.0, "Al-Bitash Alexandria", "LAPTOPS", 20.0, "2026-12-01"], [3919.0, "احمد على محمود", 1200.0, 1.0, 8070.0, "Al-Bitash Alexandria", "SECURITY CAMERAS", 18.0, "2026-12-01"], [3919.0, "احمد على محمود", 8446.0, 4.0, 8070.0, "Al-Bitash Alexandria", "SPEAKERS", 2.0, "2026-12-01"], [3919.0, "احمد على محمود", 14700.0, 7.0, 8070.0, "Al-Bitash Alexandria", "INSURANCE", 24.0, "2026-12-01"], [3919.0, "احمد على محمود", 8990.0, 1.0, 8070.0, "Al-Bitash Alexandria", "TABLETS AND IPAD", 25.0, "2026-12-01"], [3919.0, "احمد على محمود", 2800.0, 2.0, 8070.0, "Al-Bitash Alexandria", "NETWORK TOOLS", 18.0, "2026-12-01"], [1034.0, "محمد ابوبكر عبد الرحيم", 50.0, 1.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3408.0, "محمود رمضان", 1066031.0, 19.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3408.0, "محمود رمضان", 46643.0, 72.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3408.0, "محمود رمضان", 21093.0, 6.0, 8087.0, "City Center Alex", "STORAGE AND FLASH MEMORY", 2.0, "2026-12-01"], [3408.0, "محمود رمضان", 10774.0, 4.0, 8087.0, "City Center Alex", "WATCHES & BANDS", 15.0, "2026-12-01"], [3408.0, "محمود رمضان", 58915.0, 13.0, 8087.0, "City Center Alex", "AIR PODS", 16.0, "2026-12-01"], [3408.0, "محمود رمضان", 2512.0, 5.0, 8087.0, "City Center Alex", "COMPUTER ACCESSORIES", 18.0, "2026-12-01"], [3408.0, "محمود رمضان", 35999.0, 1.0, 8087.0, "City Center Alex", "LAPTOPS", 20.0, "2026-12-01"], [3408.0, "محمود رمضان", 1300.0, 1.0, 8087.0, "City Center Alex", "SECURITY CAMERAS", 18.0, "2026-12-01"], [3408.0, "محمود رمضان", 25499.0, 1.0, 8087.0, "City Center Alex", "SPEAKERS", 2.0, "2026-12-01"], [3408.0, "محمود رمضان", 31600.0, 13.0, 8087.0, "City Center Alex", "INSURANCE", 24.0, "2026-12-01"], [3408.0, "محمود رمضان", 7590.0, 1.0, 8087.0, "City Center Alex", "TABLETS AND IPAD", 25.0, "2026-12-01"], [3408.0, "محمود رمضان", 7797.0, 3.0, 8087.0, "City Center Alex", "DIGITAL CAMERAS", 18.0, "2026-12-01"], [3408.0, "محمود رمضان", 7199.0, 1.0, 8087.0, "City Center Alex", "PRINTERS", 18.0, "2026-12-01"], [3408.0, "محمود رمضان", 1420.0, 2.0, 8087.0, "City Center Alex", "S.D.A", 2.0, "2026-12-01"], [3408.0, "محمود رمضان", 400.0, 1.0, 8087.0, "City Center Alex", "T.V", 33.0, "2026-12-01"], [3416.0, "صلاح الدين", 1198323.0, 24.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3416.0, "صلاح الدين", 51974.0, 100.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3416.0, "صلاح الدين", 1964.0, 3.0, 8087.0, "City Center Alex", "STORAGE AND FLASH MEMORY", 2.0, "2026-12-01"], [3416.0, "صلاح الدين", 36370.0, 8.0, 8087.0, "City Center Alex", "WATCHES & BANDS", 15.0, "2026-12-01"], [3416.0, "صلاح الدين", 26586.0, 9.0, 8087.0, "City Center Alex", "AIR PODS", 16.0, "2026-12-01"], [3416.0, "صلاح الدين", 5077.0, 6.0, 8087.0, "City Center Alex", "COMPUTER ACCESSORIES", 18.0, "2026-12-01"], [3416.0, "صلاح الدين", 216821.0, 4.0, 8087.0, "City Center Alex", "LAPTOPS", 20.0, "2026-12-01"], [3416.0, "صلاح الدين", 4200.0, 1.0, 8087.0, "City Center Alex", "SECURITY CAMERAS", 18.0, "2026-12-01"], [3416.0, "صلاح الدين", 2799.0, 1.0, 8087.0, "City Center Alex", "SPEAKERS", 2.0, "2026-12-01"], [3416.0, "صلاح الدين", 38100.0, 19.0, 8087.0, "City Center Alex", "INSURANCE", 24.0, "2026-12-01"], [3416.0, "صلاح الدين", 150487.0, 7.0, 8087.0, "City Center Alex", "TABLETS AND IPAD", 25.0, "2026-12-01"], [3416.0, "صلاح الدين", 11699.0, 1.0, 8087.0, "City Center Alex", "PRINTERS", 18.0, "2026-12-01"], [3416.0, "صلاح الدين", 1750.0, 1.0, 8087.0, "City Center Alex", "NETWORK TOOLS", 18.0, "2026-12-01"], [3416.0, "صلاح الدين", 8098.0, 5.0, 8087.0, "City Center Alex", "S.D.A", 2.0, "2026-12-01"], [3407.0, "احمد محروس", 1472881.0, 28.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3407.0, "احمد محروس", 58992.0, 92.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3407.0, "احمد محروس", 2659.0, 5.0, 8087.0, "City Center Alex", "STORAGE AND FLASH MEMORY", 2.0, "2026-12-01"], [3407.0, "احمد محروس", 24170.0, 8.0, 8087.0, "City Center Alex", "WATCHES & BANDS", 15.0, "2026-12-01"], [3407.0, "احمد محروس", 42492.0, 17.0, 8087.0, "City Center Alex", "AIR PODS", 16.0, "2026-12-01"], [3407.0, "احمد محروس", 5898.0, 2.0, 8087.0, "City Center Alex", "GAMING", 17.0, "2026-12-01"], [3407.0, "احمد محروس", 10876.0, 11.0, 8087.0, "City Center Alex", "COMPUTER ACCESSORIES", 18.0, "2026-12-01"], [3407.0, "احمد محروس", 254895.0, 5.0, 8087.0, "City Center Alex", "LAPTOPS", 20.0, "2026-12-01"], [3407.0, "احمد محروس", 1650.0, 1.0, 8087.0, "City Center Alex", "SECURITY CAMERAS", 18.0, "2026-12-01"], [3407.0, "احمد محروس", 101900.0, 45.0, 8087.0, "City Center Alex", "INSURANCE", 24.0, "2026-12-01"], [3407.0, "احمد محروس", 70380.0, 3.0, 8087.0, "City Center Alex", "TABLETS AND IPAD", 25.0, "2026-12-01"], [3407.0, "احمد محروس", 7399.0, 1.0, 8087.0, "City Center Alex", "PRINTERS", 18.0, "2026-12-01"], [3407.0, "احمد محروس", 36100.0, 2.0, 8087.0, "City Center Alex", "S.D.A", 2.0, "2026-12-01"], [3407.0, "احمد محروس", 6300.0, 1.0, 8087.0, "City Center Alex", "T.V", 33.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 1048274.0, 22.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 32967.0, 75.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 5569.0, 7.0, 8087.0, "City Center Alex", "STORAGE AND FLASH MEMORY", 2.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 14053.0, 3.0, 8087.0, "City Center Alex", "WATCHES & BANDS", 15.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 29391.0, 9.0, 8087.0, "City Center Alex", "AIR PODS", 16.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 12641.0, 9.0, 8087.0, "City Center Alex", "COMPUTER ACCESSORIES", 18.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 62499.0, 1.0, 8087.0, "City Center Alex", "LAPTOPS", 20.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 28000.0, 10.0, 8087.0, "City Center Alex", "INSURANCE", 24.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 80160.0, 4.0, 8087.0, "City Center Alex", "TABLETS AND IPAD", 25.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 7348.0, 2.0, 8087.0, "City Center Alex", "DIGITAL CAMERAS", 18.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 14623.0, 3.0, 8087.0, "City Center Alex", "PRINTERS", 18.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 1477365.0, 31.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 57506.0, 87.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 475.0, 1.0, 8087.0, "City Center Alex", "STORAGE AND FLASH MEMORY", 2.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 25404.0, 8.0, 8087.0, "City Center Alex", "WATCHES & BANDS", 15.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 28962.0, 12.0, 8087.0, "City Center Alex", "AIR PODS", 16.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 5399.0, 1.0, 8087.0, "City Center Alex", "GAMING", 17.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 9300.0, 13.0, 8087.0, "City Center Alex", "COMPUTER ACCESSORIES", 18.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 62499.0, 1.0, 8087.0, "City Center Alex", "LAPTOPS", 20.0, "2026-12-01"], [3632.0, "محمد ابراهيم", -22900.0, 0.0, 8087.0, "City Center Alex", "SCOOTERS", 2.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 32998.0, 2.0, 8087.0, "City Center Alex", "SPEAKERS", 2.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 31200.0, 13.0, 8087.0, "City Center Alex", "INSURANCE", 24.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 136838.0, 4.0, 8087.0, "City Center Alex", "TABLETS AND IPAD", 25.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 699.0, 1.0, 8087.0, "City Center Alex", "DIGITAL CAMERAS", 18.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 4399.0, 1.0, 8087.0, "City Center Alex", "MONITORS", 18.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 600.0, 1.0, 8087.0, "City Center Alex", "S.D.A", 2.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 10290.0, 1.0, 8087.0, "City Center Alex", "T.V", 33.0, "2026-12-01"], [3719.0, "احمد على", 1078243.0, 32.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3719.0, "احمد على", 26236.0, 63.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3719.0, "احمد على", 9542.0, 9.0, 8087.0, "City Center Alex", "STORAGE AND FLASH MEMORY", 2.0, "2026-12-01"], [3719.0, "احمد على", 25645.0, 11.0, 8087.0, "City Center Alex", "WATCHES & BANDS", 15.0, "2026-12-01"], [3719.0, "احمد على", 56842.0, 20.0, 8087.0, "City Center Alex", "AIR PODS", 16.0, "2026-12-01"], [3719.0, "احمد على", 6439.0, 3.0, 8087.0, "City Center Alex", "COMPUTER ACCESSORIES", 18.0, "2026-12-01"], [3719.0, "احمد على", 980.0, 1.0, 8087.0, "City Center Alex", "SECURITY CAMERAS", 18.0, "2026-12-01"], [3719.0, "احمد على", 24100.0, 11.0, 8087.0, "City Center Alex", "INSURANCE", 24.0, "2026-12-01"], [3719.0, "احمد على", -23330.0, -1.0, 8087.0, "City Center Alex", "TABLETS AND IPAD", 25.0, "2026-12-01"], [3719.0, "احمد على", 2350.0, 2.0, 8087.0, "City Center Alex", "NETWORK TOOLS", 18.0, "2026-12-01"]], "Mob": [["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3726.0, "هبه الله السيد", 830034.0, 49.0, 8070.0, "Al-Bitash Alexandria", "MOBILES", 1.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 882616.0, 44.0, 8070.0, "Al-Bitash Alexandria", "MOBILES", 1.0, "2026-12-01"], [3919.0, "احمد على محمود", 616695.0, 38.0, 8070.0, "Al-Bitash Alexandria", "MOBILES", 1.0, "2026-12-01"], [3408.0, "محمود رمضان", 329570.0, 13.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3416.0, "صلاح الدين", 530643.0, 19.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3407.0, "احمد محروس", 740420.0, 22.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 569394.0, 18.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 803295.0, 26.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3719.0, "احمد على", 501163.0, 27.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], ["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3762.0, "عبد الرحمن طه", 771393.0, 35.0, 8042.0, "Alraml Alexandria", "MOBILES", 1.0, "2026-12-01"], [3848.0, "احمد عبد اللاطيف", 574328.0, 31.0, 8042.0, "Alraml Alexandria", "MOBILES", 1.0, "2026-12-01"], [3935.0, "محمد صبري", 921039.0, 39.0, 8042.0, "Alraml Alexandria", "MOBILES", 1.0, "2026-12-01"]], "apple": [["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3625.0, "إسلام طه", 1081455.0, 9.0, 8044.0, "Mall Tanta", "MOBILES", 1.0, "2026-12-01"], [3888.0, "حذيفه عماد احمد", 736150.0, 7.0, 8044.0, "Mall Tanta", "MOBILES", 1.0, "2026-12-01"], [3726.0, "هبه الله السيد", 233750.0, 3.0, 8070.0, "Al-Bitash Alexandria", "MOBILES", 1.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 291970.0, 3.0, 8070.0, "Al-Bitash Alexandria", "MOBILES", 1.0, "2026-12-01"], [3919.0, "احمد على محمود", 338390.0, 3.0, 8070.0, "Al-Bitash Alexandria", "MOBILES", 1.0, "2026-12-01"], [3408.0, "محمود رمضان", 736461.0, 6.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3416.0, "صلاح الدين", 667680.0, 5.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3407.0, "احمد محروس", 732461.0, 6.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 478880.0, 4.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 674070.0, 5.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3719.0, "احمد على", 577080.0, 5.0, 8087.0, "City Center Alex", "MOBILES", 1.0, "2026-12-01"], [3728.0, "لؤي محمد عبدالمقصود", 386760.0, 4.0, 8112.0, "EL-MAHALLA EL-KUBRA", "MOBILES", 1.0, "2026-12-01"], [3855.0, "محمد عماد صلاح يوسف", 269680.0, 3.0, 8112.0, "EL-MAHALLA EL-KUBRA", "MOBILES", 1.0, "2026-12-01"], ["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3762.0, "عبد الرحمن طه", 109900.0, 1.0, 8042.0, "Alraml Alexandria", "MOBILES", 1.0, "2026-12-01"], [3848.0, "احمد عبد اللاطيف", 59990.0, 1.0, 8042.0, "Alraml Alexandria", "MOBILES", 1.0, "2026-12-01"]], "cover": [["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3726.0, "هبه الله السيد", 899.0, 12.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 1300.0, 20.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3919.0, "احمد على محمود", 800.0, 7.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [1034.0, "محمد ابوبكر عبد الرحيم", 50.0, 1.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3408.0, "محمود رمضان", 4798.0, 18.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3416.0, "صلاح الدين", 5194.0, 20.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3407.0, "احمد محروس", 3099.0, 30.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 4113.0, 16.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 8932.0, 21.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3719.0, "احمد على", 2160.0, 29.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], ["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3762.0, "عبد الرحمن طه", 2004.0, 24.0, 8042.0, "Alraml Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3848.0, "احمد عبد اللاطيف", 1225.0, 8.0, 8042.0, "Alraml Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3935.0, "محمد صبري", 2059.0, 17.0, 8042.0, "Alraml Alexandria", "ACCESSORIES", 2.0, "2026-12-01"]], "screen": [["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3726.0, "هبه الله السيد", 9350.0, 55.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 11995.0, 71.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3919.0, "احمد على محمود", 7970.0, 45.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3408.0, "محمود رمضان", 5545.0, 29.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3416.0, "صلاح الدين", 9115.0, 46.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3407.0, "احمد محروس", 1910.0, 11.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 4640.0, 27.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 4085.0, 21.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3719.0, "احمد على", 2385.0, 14.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], ["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3762.0, "عبد الرحمن طه", 10335.0, 57.0, 8042.0, "Alraml Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3848.0, "احمد عبد اللاطيف", 5885.0, 32.0, 8042.0, "Alraml Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3935.0, "محمد صبري", 6700.0, 34.0, 8042.0, "Alraml Alexandria", "ACCESSORIES", 2.0, "2026-12-01"]], "ele": [["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3726.0, "هبه الله السيد", 37387.0, 35.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3940.0, "عيد السيد عيد", 20886.0, 31.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3919.0, "احمد على محمود", 35331.0, 37.0, 8070.0, "Al-Bitash Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3408.0, "محمود رمضان", 13997.0, 17.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3416.0, "صلاح الدين", 25288.0, 23.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3407.0, "احمد محروس", 40748.0, 42.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3587.0, "مؤمن زكريا السيد", 21597.0, 29.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3632.0, "محمد ابراهيم", 29605.0, 36.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], [3719.0, "احمد على", 14694.0, 17.0, 8087.0, "City Center Alex", "ACCESSORIES", 2.0, "2026-12-01"], ["Sales Person ID", "Sales Person description", "TotalAmt", "TotalQty", "Site ID", "INSite Descr", "Item Class description", "ItemClassID", "FinPeriodID"], [3762.0, "عبد الرحمن طه", 35433.0, 49.0, 8042.0, "Alraml Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3848.0, "احمد عبد اللاطيف", 31769.0, 38.0, 8042.0, "Alraml Alexandria", "ACCESSORIES", 2.0, "2026-12-01"], [3935.0, "محمد صبري", 26900.0, 24.0, 8042.0, "Alraml Alexandria", "ACCESSORIES", 2.0, "2026-12-01"]]};
+const fmt=n=>Math.round(n).toLocaleString('en-US'),pct=n=>(n*100).toFixed(2)+'%';
+const typeBadge=r=>r.type=='branch'?'<span class="badge b-branch">فرع</span>':r.type=='area'?'<span class="badge b-area">Area</span>':'<span class="badge b-emp">موظف</span>';
+const pill=n=>`<span class="pill ${n>=.9?'good':n>=.45?'mid':'bad'}">${pct(n)}</span>`;
+function calc(r){let dt=+daysTotal.value||31,dp=+daysPassed.value||22;
+ let p=r.targets.map((t,i)=>t?Math.min(1.5,r.achs[i]/t):0),w=p.map((x,i)=>x*CATS[i][1]/100);
+ let bc=w.slice(0,12).reduce((a,b)=>a+b,0),ins=p[12],bonus=ins>=1?.10:(ins>=.9?.05:0);
+ let bk=r.targets[12]/dt*dp,bl=bk?Math.min(1.5,r.achs[12]/bk):0,bf=bc*bl+bonus,bg=Math.min(1.5,bf*dt/dp);
+ return{p,w,bc,ins,bonus,bk,bl,bf,bg,gap:r.targets.map((t,i)=>t-r.achs[i])}}
+function showPage(id,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));btn.classList.add('on');
+ document.getElementById('page-target').classList.toggle('hidden',id!='target');
+ document.getElementById('page-analytics').classList.toggle('hidden',id!='analytics');
+ document.getElementById('page-months').classList.toggle('hidden',id!='months');
+ if(id=='months')renderMonths();
+ if(id=='analytics')renderAnalytics()}
+let UPLOADED=new Set();
+function renderUploads(done){uploads.innerHTML=SRCNAMES.map(n=>`<label class="up ${done==n||UPLOADED.has(n)?'done':''}" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="event.preventDefault();this.classList.remove('drag');uploadSource('${n}',event.dataTransfer.files[0])"><b>${n}</b><span>ارفع شيت ${n}</span><span class="st">${UPLOADED.has(n)?'اترفع ✓ • ':''}${Math.max(0,(SOURCES[n]||[]).length-1)} صف</span><input type="file" accept=".xlsx,.xls,.csv" onchange="uploadSource('${n}',this.files[0])"></label>`).join('')}
+
+function readWorkbookSources(wb){let out={};
+ const rowsOf=sn=>XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null}).filter(r=>r.some(v=>v!=null)).map(r=>r.slice(0,9));
+ SRCNAMES.forEach(n=>{let sn=wb.SheetNames.find(x=>x.toLowerCase()==n.toLowerCase());if(sn)out[n]=rowsOf(sn)});
+ if(!out['Sheet2']){for(let sn of wb.SheetNames){let rows=rowsOf(sn);let head=(rows[0]||[]).join('|').toLowerCase();
+  if(head.includes('sales person id')&&head.includes('itemclassid')){out['Sheet2']=rows;break}}}
+ return out}
+async function uploadSource(name,f){if(!f)return;let wb=XLSX.read(await f.arrayBuffer());
+ let sn=wb.SheetNames.find(n=>n.toLowerCase()==name.toLowerCase())||wb.SheetNames[0];
+ SOURCES[name]=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null}).filter(r=>r.some(v=>v!=null)).map(r=>r.slice(0,9));
+ UPLOADED.add(name);recompute();renderUploads(name)}
+function recompute(){const sum=(sheet,col,keyCol,key,classId)=>(SOURCES[sheet]||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
+ ROWS.forEach(r=>{if(r.type!='area')r.achs=SRC.map(s=>sum(s[0],s[1],r.type=='branch'?4:0,r.code,s[2]))});
+ let area=ROWS.find(r=>r.type=='area'),br=ROWS.filter(r=>r.type=='branch');
+ area.achs=CATS.map((_,i)=>br.reduce((s,r)=>s+r.achs[i],0));renderAll()}
+function sortInsideBranch(list){let v=(document.getElementById('tSort')||{}).value||'none';if(v=='none')return list;let parts=v.split('-'),key=parts[0],dir=parts[1]=='asc'?1:-1;let val=r=>{let c=calc(r);return key.startsWith('cat')?c.p[+key.slice(3)]:c[key]};let out=[],group=[];let flush=()=>{group.sort((a,b)=>dir*(val(a)-val(b)));out.push(...group);group=[]};list.forEach(r=>{if(r.type=='branch'||r.type=='area'){flush();out.push(r)}else group.push(r)});flush();return out}
+function renderTable(){let q=search.value.trim();
+ let h='<thead><tr><th class="f1" rowspan="2">Branch</th><th class="f2" rowspan="2">Employee</th>';
+ CATS.forEach((c,i)=>h+=`<th colspan="4" class="${i%2?'g1':''}">${c[0]}<span class="w">${c[1]}%</span></th>`);
+ h+='<th rowspan="2">Achievement</th><th rowspan="2">Ins 90%</th><th rowspan="2">Ins 100%</th><th rowspan="2">Final</th><th rowspan="2">EX</th><th rowspan="2">Ins Ex</th><th rowspan="2">Insurance MTD</th></tr><tr>';
+ CATS.forEach((c,i)=>h+=`<th class="${i%2?'g1':''}">Target</th><th class="${i%2?'g1':''}">Ach</th><th class="${i%2?'g1':''}">%</th><th class="${i%2?'g1':''}">Weighted</th>`);
+ h+='</tr></thead><tbody>';
+ sortInsideBranch(ROWS.filter(r=>(branchFilter.value=='all'||(branchFilter.value=='area'?r.type=='area':r.branch==branchFilter.value))&&(!q||(r.branch+r.name+r.code).includes(q))))
+ .forEach(r=>{let c=calc(r);
+  let badge=r.type=='branch'?'<span class="badge b-branch">تارجت الفرع</span>':r.type=='area'?'<span class="badge b-area">Area</span>':'';
+  h+=`<tr class="${r.type=='branch'?'branch-row group-start':r.type=='area'?'area-row group-start':''}"><td class="br">${r.branch}</td><td class="emp">${r.name}<span class="badge b-code">${r.code}</span>${badge}</td>`;
+  CATS.forEach((cat,i)=>{let g=i%2?'g1':'';h+=`<td class="${g}">${fmt(r.targets[i])}</td><td class="${g}">${fmt(r.achs[i])}</td><td class="${g}">${pill(c.p[i])}</td><td class="${g}">${i<12?pct(c.w[i]):'—'}</td>`});
+  h+=`<td>${pct(c.bc)}</td><td>${pct(c.ins>=.9&&c.ins<1?.05:0)}</td><td>${pct(c.ins>=1?.10:0)}</td><td>${pill(c.bf)}</td><td>${pill(c.bg)}</td><td>${c.bk.toFixed(1)}</td><td>${pill(c.bl)}</td></tr>`});
+ tbl.innerHTML=h+'</tbody>'}
+let charts={},rankSortKey='bf';
+function sortRank(k){rankSortKey=k;renderAnalytics()}
+function sortDetail(k){dSort.value=k+'-'+(dSort.value==k+'-desc'?'asc':'desc');renderAnalytics()}
+function chart(id,labels,data,label,color,data2,label2){if(charts[id])charts[id].destroy();
+ let ds=[{label:label,data:data,backgroundColor:color,borderColor:color,borderWidth:2,borderRadius:6}];
+ if(data2)ds.push({label:label2,data:data2,backgroundColor:'#d4a017',borderColor:'#d4a017',borderWidth:2,borderRadius:6});
+ let cfg={type:'bar',data:{labels:labels},options:{responsive:true,maintainAspectRatio:false}};
+ cfg.data['data'+'sets']=ds;
+ charts[id]=new Chart(document.getElementById(id),cfg)}
+function renderAnalytics(){let rows=ROWS.filter(r=>(fBranch.value=='all'||r.branch==fBranch.value)&&(fType.value=='all'||r.type==fType.value));if(!rows.length)rows=ROWS;
+ let sel=ROWS[+fRow.value],c=calc(sel),ci=+fCat.value,ci2=+fCat2.value;
+ let sorted=[...rows].sort((a,b)=>calc(b)[fSort.value]-calc(a)[fSort.value]);
+ let rem=Math.max(1,(+daysTotal.value)-(+daysPassed.value));
+ kpis.innerHTML=[['Final',pct(c.bf)],['EX',pct(c.bg)],['Weighted',pct(c.bc)],['Insurance MTD',pct(c.bl)],['Insurance Bonus',pct(c.bonus)],['Total Gap',fmt(c.gap[0])],['Daily Required',fmt(Math.max(0,c.gap[0])/rem)],['Insurance Gap',fmt(c.gap[12])]].map(x=>`<div class="kpi"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+ chart('c1',CATS.map(x=>x[0]),c.p.map(x=>+(x*100).toFixed(2)),'%', '#0b9b84');
+ chart('c2',CATS.slice(0,12).map(x=>x[0]),c.w.slice(0,12).map(x=>+(x*100).toFixed(2)),'Weighted %','#16406e');
+ chart('c3',sorted.map(r=>r.name),sorted.map(r=>+(calc(r).bf*100).toFixed(2)),'Final %','#0b9b84',sorted.map(r=>+(calc(r).bg*100).toFixed(2)),'EX %');
+ let sameUnit=UNITS[ci]==UNITS[ci2];
+ c4title.textContent='مقارنة الفئات — '+CATS[ci][0]+' ('+UNITS[ci]+') × '+CATS[ci2][0]+' ('+UNITS[ci2]+')'+(sameUnit?'':' — بالنسبة %');
+ if(sameUnit)chart('c4',rows.map(r=>r.name),rows.map(r=>r.achs[ci]),CATS[ci][0]+' '+UNITS[ci],'#315b84',rows.map(r=>r.achs[ci2]),CATS[ci2][0]+' '+UNITS[ci2]);
+ else chart('c4',rows.map(r=>r.name),rows.map(r=>+(calc(r).p[ci]*100).toFixed(2)),CATS[ci][0]+' % ('+UNITS[ci]+')','#315b84',rows.map(r=>+(calc(r).p[ci2]*100).toFixed(2)),CATS[ci2][0]+' % ('+UNITS[ci2]+')');
+ chart('c5',rows.map(r=>r.name),rows.map(r=>r.achs[12]),'Achieved','#0b9b84',rows.map(r=>+calc(r).bk.toFixed(1)),'MTD Target');
+ chart('c6',CATS.map(x=>x[0]),c.gap.map((g,i)=>sel.targets[i]?+(g/sel.targets[i]*100).toFixed(2):0),'Gap %','#e11d48');
+ let dRows=CATS.map((cat,i)=>{let proj=sel.achs[i]/(+daysPassed.value)*(+daysTotal.value);
+  return{cat:cat[0],weight:cat[1],target:sel.targets[i],ach:sel.achs[i],p:c.p[i],w:c.w[i],gap:c.gap[i],daily:Math.max(0,c.gap[i])/rem,proj:proj,projP:sel.targets[i]?Math.min(1.5,proj/sel.targets[i]):0,i:i}});
+ let dq=(dSearch.value||'').toLowerCase();
+ dRows=dRows.filter(d=>(!dq||d.cat.toLowerCase().includes(dq))&&(dStatus.value=='all'||(dStatus.value=='good'?d.p>=.9:dStatus.value=='mid'?(d.p>=.45&&d.p<.9):d.p<.45)));
+ let dp2=dSort.value.split('-');dRows.sort((a,b)=>dp2[1]=='desc'?b[dp2[0]]-a[dp2[0]]:a[dp2[0]]-b[dp2[0]]);
+ const dh=(label,k)=>`<th class="sortable" onclick="sortDetail('${k}')">${label} ⇅</th>`;
+ detail.innerHTML='<thead><tr>'+dh('Category','p')+'<th>Unit</th>'+dh('Weight','weight')+dh('Target','target')+dh('Ach','ach')+dh('%','p')+dh('Weighted %','w')+dh('Gap','gap')+dh('Daily Required','daily')+dh('Projected','proj')+dh('Projected %','projP')+'</tr></thead><tbody>'+
+ dRows.map(d=>`<tr><td class="nm"><b>${d.cat}</b></td><td>${UNITS[d.i]}</td><td>${d.weight}%</td><td>${fmt(d.target)}</td><td>${fmt(d.ach)}</td><td>${pill(d.p)}</td><td>${d.i<12?pct(d.w):'—'}</td><td>${fmt(d.gap)}</td><td>${fmt(d.daily)}</td><td>${fmt(d.proj)}</td><td>${pill(d.projP)}</td></tr>`).join('')+'</tbody>';
+
+ const accQty=(keyCol,key)=>(SOURCES['Sheet2']||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key||+row[7]!=2)return s;return s+(+row[3]||0)},0);
+ let atRows=rows.map(r=>{let mob=r.achs[1];
+  let aq=r.type=='area'?ROWS.filter(x=>x.type=='branch').reduce((s,b)=>s+accQty(4,b.code),0):accQty(r.type=='branch'?4:0,r.code);
+  return{r:r,mob:mob,cover:mob?r.achs[5]/mob:0,screen:mob?r.achs[6]/mob:0,ins:mob?r.achs[12]/mob:0,ele:mob?r.achs[7]/mob:0,apple:mob?r.achs[3]/mob:0,accQty:mob?aq/mob:0,accVal:mob?r.achs[4]/mob:0}});
+ let atq=(atSearch.value||'').toLowerCase();atRows=atRows.filter(x=>!atq||(x.r.branch+x.r.name+x.r.code).toLowerCase().includes(atq));
+ let atp=atSort.value.split('-');atRows.sort((a,b)=>b[atp[0]]-a[atp[0]]);
+ atTbl.innerHTML='<thead><tr><th>#</th><th>Branch</th><th>Employee</th><th>Code</th><th>عدد الموبايلات</th><th>نسبة الكفر من الموبايل</th><th>نسبة السكرين من الموبايل</th><th>نسبة التأمين من الموبايل</th><th>نسبة الإلكتريك من الموبايل</th><th>نسبة Apple من الموبايل</th><th>اكسسوار لكل موبايل (عدد)</th><th>قيمة الاكسسوار لكل موبايل</th></tr></thead><tbody>'+
+ atRows.map((x,i)=>`<tr class="${x.r.type=='branch'?'branch-row':x.r.type=='area'?'area-row':''}"><td>${i+1}</td><td>${x.r.branch}</td><td class="nm"><b>${x.r.name}</b>${typeBadge(x.r)}</td><td>${x.r.code}</td><td><b>${fmt(x.mob)}</b></td><td>${pill(x.cover)}</td><td>${pill(x.screen)}</td><td>${pill(x.ins)}</td><td>${pill(x.ele)}</td><td>${pill(x.apple)}</td><td>${x.accQty.toFixed(2)}</td><td><b>${fmt(x.accVal)}</b></td></tr>`).join('')+'</tbody>';
+ const mobAgg=(keyCol,key)=>(SOURCES['Sheet2']||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key||+row[7]!=1)return s;s.qty+=(+row[3]||0);s.amt+=(+row[2]||0);return s},{qty:0,amt:0});
+ let aspRows=rows.map(r=>{let a;
+  if(r.type=='area')a=ROWS.filter(x=>x.type=='branch').reduce((s,b)=>{let x=mobAgg(4,b.code);s.qty+=x.qty;s.amt+=x.amt;return s},{qty:0,amt:0});
+  else a=mobAgg(r.type=='branch'?4:0,r.code);
+  return{r:r,qty:a.qty,amt:a.amt,asp:a.qty?a.amt/a.qty:0}});
+ let aq=(aspSearch.value||'').toLowerCase();aspRows=aspRows.filter(x=>!aq||(x.r.branch+x.r.name+x.r.code).toLowerCase().includes(aq));let ap=aspSort.value.split('-');aspRows.sort((a,b)=>ap[1]=='desc'?b[ap[0]]-a[ap[0]]:a[ap[0]]-b[ap[0]]);
+ aspTbl.innerHTML='<thead><tr><th>#</th><th>Branch</th><th>Employee</th><th>Code</th><th>عدد الموبايلات</th><th>قيمة الموبايلات</th><th>ASP</th></tr></thead><tbody>'+
+ aspRows.map((x,i)=>`<tr class="${x.r.type=='branch'?'branch-row':x.r.type=='area'?'area-row':''}"><td>${i+1}</td><td>${x.r.branch}</td><td class="nm"><b>${x.r.name}</b>${typeBadge(x.r)}</td><td>${x.r.code}</td><td>${fmt(x.qty)}</td><td>${fmt(x.amt)}</td><td><b>${fmt(x.asp)}</b></td></tr>`).join('')+'</tbody>';
+ 
+ const insAgg=(keyCol,key)=>(SOURCES['Sheet2']||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key||+row[7]!=24)return s;s.qty+=(+row[3]||0);s.amt+=(+row[2]||0);return s},{qty:0,amt:0});
+ let insRows=rows.filter(r=>r.type!='area').map(r=>{let a=insAgg(r.type=='branch'?4:0,r.code);return{r:r,qty:a.qty,amt:a.amt}});
+ let iq=(insSearch.value||'').toLowerCase();insRows=insRows.filter(x=>!iq||(x.r.branch+x.r.name+x.r.code).toLowerCase().includes(iq));let ip=insSort.value.split('-');insRows.sort((a,b)=>ip[1]=='desc'?b[ip[0]]-a[ip[0]]:a[ip[0]]-b[ip[0]]);
+ insTbl.innerHTML='<thead><tr><th>#</th><th>Branch</th><th>Employee</th><th>Code</th><th>عدد التأمين</th><th>قيمة التأمين</th></tr></thead><tbody>'+
+ insRows.map((x,i)=>`<tr class="${x.r.type=='branch'?'branch-row':''}"><td>${i+1}</td><td>${x.r.branch}</td><td class="nm"><b>${x.r.name}</b>${typeBadge(x.r)}</td><td>${x.r.code}</td><td><b>${fmt(x.qty)}</b></td><td>${fmt(x.amt)}</td></tr>`).join('')+'</tbody>';
+ let rq=(rSearch.value||'').toLowerCase(),rc=+rCat.value;
+ let rRows=sorted.filter(r=>!rq||(r.branch+r.name+r.code).toLowerCase().includes(rq));
+ rRows=[...rRows].sort((a,b)=>{let va=rankSortKey=='cat'?calc(a).p[rc]:calc(a)[rankSortKey],vb=rankSortKey=='cat'?calc(b).p[rc]:calc(b)[rankSortKey];
+  return rDir.value=='desc'?vb-va:va-vb});
+ const rh=(label,k)=>`<th class="sortable" onclick="sortRank('${k}')">${label} ⇅</th>`;
+ rank.innerHTML='<thead><tr><th>#</th><th>Branch</th><th>Employee</th><th>Code</th>'+rh(CATS[rc][0]+' %','cat')+rh('Weighted','bc')+rh('Insurance %','ins')+rh('Insurance MTD','bl')+rh('Bonus','bonus')+rh('Final','bf')+rh('EX','bg')+'</tr></thead><tbody>'+
+ rRows.map((r,i)=>{let x=calc(r);return `<tr class="${r.type=='branch'?'branch-row':r.type=='area'?'area-row':''}"><td>${i+1}</td><td>${r.branch}</td><td class="nm"><b>${r.name}</b>${typeBadge(r)}</td><td>${r.code}</td><td>${pill(x.p[rc])}</td><td>${pct(x.bc)}</td><td>${pill(x.ins)}</td><td>${pill(x.bl)}</td><td>${pct(x.bonus)}</td><td>${pill(x.bf)}</td><td>${pill(x.bg)}</td></tr>`}).join('')+'</tbody>'}
+function initFilters(){branchFilter.innerHTML='<option value="all">كل الفروع</option>'+[...new Set(ROWS.filter(r=>r.type!='area').map(r=>r.branch))].map(b=>`<option>${b}</option>`).join('')+'<option value="area">3090</option>';
+ fBranch.innerHTML='<option value="all">كل الفروع</option>'+[...new Set(ROWS.map(r=>r.branch))].map(b=>`<option>${b}</option>`).join('');
+ fRow.innerHTML=ROWS.map((r,i)=>`<option value="${i}" ${r.code=='3090'?'selected':''}>${r.branch} — ${r.name} (${r.code})</option>`).join('');
+ fCat.innerHTML=CATS.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('');
+ rCat.innerHTML=CATS.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('');
+ fCat2.innerHTML=CATS.map((c,i)=>`<option value="${i}" ${i==4?'selected':''}>${c[0]}</option>`).join('')}
+function renderAll(){renderTable();if(!document.getElementById('page-analytics').classList.contains('hidden'))renderAnalytics()}
+function exportCSV(){let lines=[['Branch','Employee','Code',...CATS.flatMap(c=>[c[0]+' Target',c[0]+' Ach',c[0]+' %',c[0]+' Weighted']),'Achievement','Bonus','Final','EX','Ins Ex','Insurance MTD'].join(',')];
+ ROWS.forEach(r=>{let c=calc(r);lines.push([r.branch,r.name,r.code,...CATS.flatMap((cat,i)=>[r.targets[i],r.achs[i],c.p[i],c.w[i]]),c.bc,c.bonus,c.bf,c.bg,c.bk,c.bl].join(','))});
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'}));a.download='DREAM2000.csv';a.click()}
+file.onchange=async e=>{let f=e.target.files[0];if(!f)return;let wb=XLSX.read(await f.arrayBuffer());
+ let _src=readWorkbookSources(wb);Object.keys(_src).forEach(k=>UPLOADED.add(k));Object.assign(SOURCES,_src);
+ recompute();renderUploads()};
+
+const MONTHNAMES=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+let MONTHDATA={};try{MONTHDATA=JSON.parse(localStorage.getItem('dream2000months')||'{}')}catch(e){}
+let curMonth=11,mCharts={};
+function monthAchsFromSources(src){const sum=(sheet,col,key,classId)=>(src[sheet]||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[4]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
+ let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=SRC.map(s=>sum(s[0],s[1],r.code,s[2])));
+ out['__area']=CATS.map((_,i)=>Object.keys(out).reduce((s,b)=>s+out[b][i],0));return out}
+function seedMonth(){if(!MONTHDATA[11]){let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=[...r.achs]);
+ let area=ROWS.find(r=>r.type=='area');out['__area']=[...area.achs];MONTHDATA[11]={achs:out,sheets:6}}}
+function saveMonths(){try{localStorage.setItem('dream2000months',JSON.stringify(MONTHDATA))}catch(e){}}
+function renderMonths(){seedMonth();
+ monthGrid.innerHTML=MONTHNAMES.map((n,i)=>{let d=MONTHDATA[i];return `<div class="month ${d?'ready':''} ${i==curMonth?'on':''}" onclick="openMonth(${i})"><b>${n}</b><span>${d?'فيه داتا ✓':'لسه فاضي'}</span></div>`}).join('');
+ mBranch.innerHTML='<option value="__area">كل الفروع (3090)</option>'+[...new Set(ROWS.filter(r=>r.type=='branch').map(r=>r.branch))].map(b=>`<option>${b}</option>`).join('');
+ openMonth(curMonth,true)}
+function openMonth(i,keep){curMonth=i;document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==i));
+ let d=MONTHDATA[i]||{sheets:0};
+ monthDetail.innerHTML=`<h3>شهر ${MONTHNAMES[i]} — ارفع نفس الشيتات</h3>
+ <div class="uploads">${SRCNAMES.map(n=>`<label class="up ${d.src&&d.src[n]?'done':''}"><b>${n}</b><span>ارفع شيت ${n} بتاع ${MONTHNAMES[i]}</span><span class="st">${d.src&&d.src[n]?'اترفع ✓ • '+(d.src[n].length-1)+' صف':'اختيار ملف'}</span><input type="file" accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files[0])"></label>`).join('')}</div>
+ <div class="field"><label>أو ملف Excel كامل فيه كل الشيتات</label><input type="file" accept=".xlsx,.xls" onchange="uploadMonthFile(this.files[0])"></div>`;
+ renderMonthCharts()}
+async function uploadMonthSheet(name,f){if(!f)return;let wb=XLSX.read(await f.arrayBuffer());
+ let sn=wb.SheetNames.find(n=>n.toLowerCase()==name.toLowerCase())||wb.SheetNames[0];
+ let d=MONTHDATA[curMonth]=MONTHDATA[curMonth]||{src:{},sheets:0};d.src=d.src||{};
+ d.src[name]=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null}).filter(r=>r.some(v=>v!=null)).map(r=>r.slice(0,9));
+ d.sheets=Object.keys(d.src).length;d.achs=monthAchsFromSources(d.src);saveMonths();renderMonths()}
+async function uploadMonthFile(f){if(!f)return;let wb=XLSX.read(await f.arrayBuffer());
+ let d=MONTHDATA[curMonth]=MONTHDATA[curMonth]||{src:{},sheets:0};d.src=d.src||{};
+ Object.assign(d.src,readWorkbookSources(wb));
+ d.sheets=Object.keys(d.src).length;d.achs=monthAchsFromSources(d.src);saveMonths();renderMonths()}
+function mBar(id,labels,data,color){if(mCharts[id])mCharts[id].destroy();
+ mCharts[id]=new Chart(document.getElementById(id),{type:'bar',data:{labels:labels,datasets:[{data:data,backgroundColor:color,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}})}
+function renderMonthCharts(){let br=mBranch.value||'__area',metric=mMetric.value;
+ let targetRow=br=='__area'?ROWS.find(r=>r.type=='area'):ROWS.find(r=>r.type=='branch'&&r.branch==br);
+ let val=(i,ci)=>{let d=MONTHDATA[i];if(!d||!d.achs||!d.achs[br])return 0;let a=d.achs[br][ci];return metric=='pct'?(targetRow.targets[ci]?+(a/targetRow.targets[ci]*100).toFixed(1):0):a};
+ mCatCharts.innerHTML=CATS.map((c,i)=>`<div class="card"><h3>${c[0]}${metric=='pct'?' %':''}</h3><div class="chart"><canvas id="mc${i}"></canvas></div></div>`).join('');
+ CATS.forEach((c,i)=>mBar('mc'+i,MONTHNAMES,MONTHNAMES.map((_,m)=>val(m,i)),i%2?'#16406e':'#0b9b84'));
+ let att=[['نسبة الكفر من الموبايل',5],['نسبة السكرين من الموبايل',6],['نسبة التأمين من الموبايل',12],['نسبة الإلكتريك من الموبايل',7],['نسبة Apple من الموبايل',3]];
+ mAttachCharts.innerHTML=att.map((a,i)=>`<div class="card"><h3>${a[0]} %</h3><div class="chart"><canvas id="ma${i}"></canvas></div></div>`).join('')+
+ `<div class="card"><h3>قيمة الاكسسوار لكل موبايل</h3><div class="chart"><canvas id="maAcc"></canvas></div></div>`;
+ att.forEach((a,i)=>mBar('ma'+i,MONTHNAMES,MONTHNAMES.map((_,m)=>{let d=MONTHDATA[m];if(!d||!d.achs||!d.achs[br]||!d.achs[br][1])return 0;return +(d.achs[br][a[1]]/d.achs[br][1]*100).toFixed(1)}),'#d4a017'));
+ mBar('maAcc',MONTHNAMES,MONTHNAMES.map((_,m)=>{let d=MONTHDATA[m];if(!d||!d.achs||!d.achs[br]||!d.achs[br][1])return 0;return Math.round(d.achs[br][4]/d.achs[br][1])}),'#0b4f57')}
+
+initFilters();renderUploads();renderTable();
+</script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
