@@ -205,10 +205,9 @@ function readWorkbookSources(wb){let out={};
  if(!out['Sheet2']){for(let sn of wb.SheetNames){let rows=rowsOf(sn);let head=(rows[0]||[]).join('|').toLowerCase();
   if(head.includes('sales person id')&&head.includes('itemclassid')){out['Sheet2']=rows;break}}}
  return out}
-async function uploadSource(name,f){if(!f)return;let wb=XLSX.read(await f.arrayBuffer());
- let sn=wb.SheetNames.find(n=>n.toLowerCase()==name.toLowerCase())||wb.SheetNames[0];
- SOURCES[name]=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null}).filter(r=>r.some(v=>v!=null)).map(r=>r.slice(0,9));
- UPLOADED.add(name);recompute();renderUploads(name)}
+async function uploadSource(name,f){if(!f)return;let book=await parseWorkbook(f);
+ let sn=Object.keys(book).find(n=>n.toLowerCase()==name.toLowerCase())||Object.keys(book)[0];
+ SOURCES[name]=book[sn];UPLOADED.add(name);recompute();renderUploads(name);fbSave()}
 function recompute(){const sum=(sheet,col,keyCol,key,classId)=>(SOURCES[sheet]||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
  ROWS.forEach(r=>{if(r.type!='area')r.achs=SRC.map(s=>sum(s[0],s[1],r.type=='branch'?4:0,r.code,s[2]))});
  let area=ROWS.find(r=>r.type=='area'),br=ROWS.filter(r=>r.type=='branch');
@@ -298,9 +297,9 @@ function renderAll(){renderTable();if(!document.getElementById('page-analytics')
 function exportCSV(){let lines=[['Branch','Employee','Code',...CATS.flatMap(c=>[c[0]+' Target',c[0]+' Ach',c[0]+' %',c[0]+' Weighted']),'Achievement','Bonus','Final','EX','Ins Ex','Insurance MTD'].join(',')];
  ROWS.forEach(r=>{let c=calc(r);lines.push([r.branch,r.name,r.code,...CATS.flatMap((cat,i)=>[r.targets[i],r.achs[i],c.p[i],c.w[i]]),c.bc,c.bonus,c.bf,c.bg,c.bk,c.bl].join(','))});
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'}));a.download='DREAM2000.csv';a.click()}
-file.onchange=async e=>{let f=e.target.files[0];if(!f)return;let wb=XLSX.read(await f.arrayBuffer());
- let _src=readWorkbookSources(wb);Object.keys(_src).forEach(k=>UPLOADED.add(k));Object.assign(SOURCES,_src);
- recompute();renderUploads()};
+file.onchange=async e=>{let f=e.target.files[0];if(!f)return;let book=await parseWorkbook(f);
+ let _src=sourcesFromBook(book);Object.keys(_src).forEach(k=>UPLOADED.add(k));Object.assign(SOURCES,_src);
+ recompute();renderUploads();fbSave()};
 
 const MONTHNAMES=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 let MONTHDATA={};try{MONTHDATA=JSON.parse(localStorage.getItem('dream2000months')||'{}')}catch(e){}
@@ -310,7 +309,7 @@ function monthAchsFromSources(src){const sum=(sheet,col,key,classId)=>(src[sheet
  out['__area']=CATS.map((_,i)=>Object.keys(out).reduce((s,b)=>s+out[b][i],0));return out}
 function seedMonth(){if(!MONTHDATA[11]){let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=[...r.achs]);
  let area=ROWS.find(r=>r.type=='area');out['__area']=[...area.achs];MONTHDATA[11]={achs:out,sheets:6}}}
-function saveMonths(){try{localStorage.setItem('dream2000months',JSON.stringify(MONTHDATA))}catch(e){}}
+function saveMonths(){try{localStorage.setItem('dream2000months',JSON.stringify(MONTHDATA))}catch(e){}if(typeof fbSave=='function')fbSave()}
 function renderMonths(){seedMonth();
  monthGrid.innerHTML=MONTHNAMES.map((n,i)=>{let d=MONTHDATA[i];return `<div class="month ${d?'ready':''} ${i==curMonth?'on':''}" onclick="openMonth(${i})"><b>${n}</b><span>${d?'فيه داتا ✓':'لسه فاضي'}</span></div>`}).join('');
  mBranch.innerHTML='<option value="__area">كل الفروع (3090)</option>'+[...new Set(ROWS.filter(r=>r.type=='branch').map(r=>r.branch))].map(b=>`<option>${b}</option>`).join('');
@@ -321,14 +320,14 @@ function openMonth(i,keep){curMonth=i;document.querySelectorAll('.month').forEac
  <div class="uploads">${SRCNAMES.map(n=>`<label class="up ${d.src&&d.src[n]?'done':''}"><b>${n}</b><span>ارفع شيت ${n} بتاع ${MONTHNAMES[i]}</span><span class="st">${d.src&&d.src[n]?'اترفع ✓ • '+(d.src[n].length-1)+' صف':'اختيار ملف'}</span><input type="file" accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files[0])"></label>`).join('')}</div>
  <div class="field"><label>أو ملف Excel كامل فيه كل الشيتات</label><input type="file" accept=".xlsx,.xls" onchange="uploadMonthFile(this.files[0])"></div>`;
  renderMonthCharts()}
-async function uploadMonthSheet(name,f){if(!f)return;let wb=XLSX.read(await f.arrayBuffer());
- let sn=wb.SheetNames.find(n=>n.toLowerCase()==name.toLowerCase())||wb.SheetNames[0];
+async function uploadMonthSheet(name,f){if(!f)return;let book=await parseWorkbook(f);
+ let sn=Object.keys(book).find(n=>n.toLowerCase()==name.toLowerCase())||Object.keys(book)[0];
  let d=MONTHDATA[curMonth]=MONTHDATA[curMonth]||{src:{},sheets:0};d.src=d.src||{};
- d.src[name]=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null}).filter(r=>r.some(v=>v!=null)).map(r=>r.slice(0,9));
+ d.src[name]=book[sn];
  d.sheets=Object.keys(d.src).length;d.achs=monthAchsFromSources(d.src);saveMonths();renderMonths()}
-async function uploadMonthFile(f){if(!f)return;let wb=XLSX.read(await f.arrayBuffer());
+async function uploadMonthFile(f){if(!f)return;let book=await parseWorkbook(f);
  let d=MONTHDATA[curMonth]=MONTHDATA[curMonth]||{src:{},sheets:0};d.src=d.src||{};
- Object.assign(d.src,readWorkbookSources(wb));
+ Object.assign(d.src,sourcesFromBook(book));
  d.sheets=Object.keys(d.src).length;d.achs=monthAchsFromSources(d.src);saveMonths();renderMonths()}
 function mBar(id,labels,data,color){if(mCharts[id])mCharts[id].destroy();
  mCharts[id]=new Chart(document.getElementById(id),{type:'bar',data:{labels:labels,datasets:[{data:data,backgroundColor:color,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}})}
@@ -343,5 +342,64 @@ function renderMonthCharts(){let br=mBranch.value||'__area',metric=mMetric.value
  att.forEach((a,i)=>mBar('ma'+i,MONTHNAMES,MONTHNAMES.map((_,m)=>{let d=MONTHDATA[m];if(!d||!d.achs||!d.achs[br]||!d.achs[br][1])return 0;return +(d.achs[br][a[1]]/d.achs[br][1]*100).toFixed(1)}),'#d4a017'));
  mBar('maAcc',MONTHNAMES,MONTHNAMES.map((_,m)=>{let d=MONTHDATA[m];if(!d||!d.achs||!d.achs[br]||!d.achs[br][1])return 0;return Math.round(d.achs[br][4]/d.achs[br][1])}),'#0b4f57')}
 
-initFilters();renderUploads();renderTable();
+
+function normRows(rows){return rows.map(r=>r.map(v=>{if(typeof v!='string')return v;
+ let s=v.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s']/g,'');
+ return /^-?\d+(\.\d+)?$/.test(s)?+s:v.trim()}))}
+function xmlDec(s){return s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&')}
+async function unzipEntries(buf){let dv=new DataView(buf),u8=new Uint8Array(buf),eocd=-1;
+ for(let i=buf.byteLength-22;i>=0;i--){if(dv.getUint32(i,true)==0x06054b50){eocd=i;break}}
+ if(eocd<0)throw new Error('zip');
+ let count=dv.getUint16(eocd+10,true),off=dv.getUint32(eocd+16,true),out={};
+ for(let n=0;n<count;n++){let method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true);
+  let nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true),lho=dv.getUint32(off+42,true);
+  let name=new TextDecoder().decode(u8.slice(off+46,off+46+nlen));
+  let lnlen=dv.getUint16(lho+26,true),lelen=dv.getUint16(lho+28,true),start=lho+30+lnlen+lelen;
+  let data=u8.slice(start,start+csize);
+  if(method==8){let ds=new DecompressionStream('deflate-raw');data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer())}
+  out[name]=data;off+=46+nlen+elen+clen}
+ return out}
+async function parseWorkbookRaw(f){let entries=await unzipEntries(await f.arrayBuffer());
+ const txt=n=>entries[n]?new TextDecoder().decode(entries[n]):'';
+ let ss=[...txt('xl/sharedStrings.xml').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m=>[...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>xmlDec(x[1])).join(''));
+ let rels={};[...txt('xl/_rels/workbook.xml.rels').matchAll(/Id="([^"]+)"[^>]*Target="([^"]+)"/g)].forEach(m=>rels[m[1]]=m[2]);
+ let book={};
+ for(let m of txt('xl/workbook.xml').matchAll(/<sheet[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"/g)){
+  let target=rels[m[2]]||'';let path=target.startsWith('/')?target.slice(1):'xl/'+target.replace(/^\.\//,'');
+  let rows=[];
+  for(let rm of txt(path).matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)){let row=[];
+   for(let cm of rm[1].matchAll(/<c\s+([^>]*)>([\s\S]*?)<\/c>/g)){let attrs=cm[1],inner=cm[2];
+    let ref=(attrs.match(/r="([A-Za-z]+)\d+"/)||[])[1]||'';let col=0;
+    for(let ch of ref.toUpperCase())col=col*26+(ch.charCodeAt(0)-64);col--;
+    let t=(attrs.match(/t="([^"]+)"/)||[])[1];
+    let v=(inner.match(/<v>([\s\S]*?)<\/v>/)||[])[1];
+    let is=[...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>xmlDec(x[1])).join('');
+    row[col]=t=='s'?ss[+v]:(t=='inlineStr'||t=='str')?(is||xmlDec(v||'')):(v===undefined?null:+v)}
+   rows.push(row)}
+  book[xmlDec(m[1])]=normRows(rows.filter(r=>r.some(v=>v!=null&&v!=='')))}
+ return book}
+async function parseWorkbook(f){try{let wb=XLSX.read(await f.arrayBuffer());let book={};
+  wb.SheetNames.forEach(sn=>book[sn]=normRows(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null}).filter(r=>r.some(v=>v!=null)).map(r=>r.slice(0,9))));
+  if(Object.values(book).some(rows=>rows.length>1&&(rows[0]||[]).join('|').toLowerCase().includes('sales person')))return book}catch(e){}
+ return parseWorkbookRaw(f)}
+function sourcesFromBook(book){let out={};
+ SRCNAMES.forEach(n=>{let sn=Object.keys(book).find(x=>x.toLowerCase()==n.toLowerCase());if(sn)out[n]=book[sn]});
+ if(!out['Sheet2'])for(let sn of Object.keys(book)){let head=(book[sn][0]||[]).join('|').toLowerCase();
+  if(head.includes('sales person id')&&head.includes('itemclassid')){out['Sheet2']=book[sn];break}}
+ return out}
+const firebaseConfig={apiKey:"AIzaSyBhdPlJx8M6gJpmb2NB7VXOzqyhiPZjIzA",authDomain:"gen-lang-client-0231357063.firebaseapp.com",databaseURL:"https://gen-lang-client-0231357063-default-rtdb.firebaseio.com",projectId:"gen-lang-client-0231357063",storageBucket:"gen-lang-client-0231357063.firebasestorage.app",messagingSenderId:"865524762951",appId:"1:865524762951:web:240e579474aefc4972e462",measurementId:"G-6TW229SDGH"};
+let fbReady=false,fbTimer=null,fbToken=null;
+async function fbAuth(){if(fbToken)return fbToken;try{
+ let rt=localStorage.getItem('dream2000fbrefresh');
+ if(rt){let r=await fetch('https://securetoken.googleapis.com/v1/token?key='+firebaseConfig.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
+  let d=await r.json();if(d.id_token){fbToken=d.id_token;return fbToken}}
+ let r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+firebaseConfig.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+ let d=await r.json();fbToken=d.idToken||null;
+ if(d.refreshToken)localStorage.setItem('dream2000fbrefresh',d.refreshToken)}catch(e){}return fbToken}
+function fbSave(){if(!fbReady)return;clearTimeout(fbTimer);fbTimer=setTimeout(async()=>{try{
+ await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({SOURCES:SOURCES,UPLOADED:[...UPLOADED],MONTHDATA:MONTHDATA,updatedAt:Date.now()})})}catch(e){}},800)}
+async function fbLoad(){try{let r=await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth());let d=await r.json();
+ if(d&&d.SOURCES){Object.assign(SOURCES,d.SOURCES);UPLOADED=new Set(d.UPLOADED||[]);if(d.MONTHDATA)MONTHDATA=d.MONTHDATA;recompute();renderUploads();renderTable()}
+ }catch(e){}fbReady=true}
+initFilters();renderUploads();renderTable();fbLoad();
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
