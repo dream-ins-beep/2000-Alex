@@ -135,11 +135,9 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 <div class="sheet"><div class="wrap"><table class="main" id="tbl"></table></div></div>
 </section>
 <section id="page-analytics" class="hidden">
-<div class="toolbar"><div class="field"><label>السنة</label><select id="aYear" onchange="renderAnalytics()"></select></div><div class="field"><label>الشهر</label><select id="aMonth" onchange="renderAnalytics()"><option value="">الحالي (التارجت)</option></select></div></div>
-<div id="snapWrap"></div>
 <div class="toolbar">
-<div class="field"><label>السنة</label><select id="aYear" onchange="renderAnalytics()"></select></div>
-<div class="field"><label>الشهر</label><select id="aMonth" onchange="renderAnalytics()"><option value="">الحالي (التارجت)</option></select></div>
+<div class="field"><label>السنة</label><select id="aYear" onchange="renderAnalytics()"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select></div>
+<div class="field"><label>الشهر</label><select id="aMonth" onchange="renderAnalytics()"><option value="">الحالي (التارجت)</option><option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option><option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option><option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option><option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option></select></div>
 <div class="field"><label>الفرع</label><select id="fBranch" onchange="renderAnalytics()"></select></div>
 <div class="field"><label>تقارن إيه؟</label><select id="fType" onchange="renderAnalytics()"><option value="branch" selected>مقارنة فروع</option><option value="employee">مقارنة سيلز</option><option value="area">3090</option></select></div>
 <div class="field"><label>الصف</label><select id="fRow" onchange="renderAnalytics()"></select></div>
@@ -147,7 +145,7 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 <div class="field"><label>الفئة الثانية</label><select id="fCat2" onchange="renderAnalytics()"></select></div>
 <div class="field"><label>الترتيب</label><select id="fSort" onchange="renderAnalytics()"><option value="bf">Final</option><option value="bg">EX</option><option value="bc">النسبة الموزونة</option><option value="ins">التأمين</option></select></div>
 </div>
-<div class="kpis" id="kpis"></div>
+<div id="snapWrap"></div><div class="kpis" id="kpis"></div>
 <div class="charts">
 <div class="card"><h3>نسبة الإنجاز</h3><div class="chart"><canvas id="c1"></canvas></div></div>
 <div class="card"><h3>المساهمة الموزونة</h3><div class="chart"><canvas id="c2"></canvas></div></div>
@@ -580,5 +578,5 @@ function closeYear(){if(!confirm('تقفل سنة '+curYear+' وتفتح '+(curY
  YEARS[curYear]=MONTHDATA;curYear=curYear+1;if(!YEARS[curYear])YEARS[curYear]={};
  MONTHDATA=YEARS[curYear];curMonth=0;saveMonths();renderMonths()}
 
-loadDays();applyTargetEdits();initFilters();aMonth.innerHTML='<option value="">الحالي (التارجت)</option>'+MONTHNAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');aMonth.innerHTML='<option value="">الحالي (التارجت)</option>'+MONTHNAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');renderYearTabs();renderUploads();renderTable();fbLoad();
+loadDays();applyTargetEdits();initFilters();renderYearTabs();renderUploads();renderTable();fbLoad();
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
