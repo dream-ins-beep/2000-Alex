@@ -136,8 +136,8 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 </section>
 <section id="page-analytics" class="hidden">
 <div class="toolbar">
-<div class="field"><label>السنة</label><select id="aYear" onchange="renderAnalytics()"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select></div>
-<div class="field"><label>الشهر</label><select id="aMonth" onchange="renderAnalytics()"><option value="">الحالي (التارجت)</option><option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option><option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option><option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option><option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option></select></div>
+<div class="field"><label>السنة</label><select autocomplete="off" id="aYear" onchange="renderAnalytics()"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select></div>
+<div class="field"><label>الشهر</label><select autocomplete="off" id="aMonth" onchange="renderAnalytics()"><option value="">الحالي (التارجت)</option><option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option><option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option><option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option><option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option></select></div>
 <div class="field"><label>الفرع</label><select id="fBranch" onchange="renderAnalytics()"></select></div>
 <div class="field"><label>تقارن إيه؟</label><select id="fType" onchange="renderAnalytics()"><option value="branch" selected>مقارنة فروع</option><option value="employee">مقارنة سيلز</option><option value="area">3090</option></select></div>
 <div class="field"><label>الصف</label><select id="fRow" onchange="renderAnalytics()"></select></div>
@@ -259,7 +259,7 @@ function renderAnalytics(){let _am=document.getElementById('aMonth'),_ay=documen
   let _d=(YEARS[+_ay.value]||{})[+_am.value];
   if(!_snap&&_d&&_d.achs)_src=ROWS.map(r=>{let a=r.type=='area'?_d.achs['__area']:(r.type=='branch'?_d.achs[r.branch]:null);
    return a?Object.assign({},r,{achs:a.slice()}):Object.assign({},r,{achs:Array(13).fill(0)})})}
- if(!_am||_am.value==='')renderSnapshotTable(null);let _sheet2=(_snap&&_snap.sources&&_snap.sources['Sheet2'])||SOURCES['Sheet2']||[];let rows=_src.filter(r=>(fBranch.value=='all'||r.branch==fBranch.value)&&(fType.value=='all'||r.type==fType.value));if(!rows.length)rows=ROWS;
+ if(!_am||_am.value==='')renderSnapshotTable(null);let _sheet2=SOURCES['Sheet2']||[];let _agg=_snap&&_snap.agg;let rows=_src.filter(r=>(fBranch.value=='all'||r.branch==fBranch.value)&&(fType.value=='all'||r.type==fType.value));if(!rows.length)rows=ROWS;
  let sel=_src[+fRow.value]||_src[0],c=calc(sel),ci=+fCat.value,ci2=+fCat2.value;
  let sorted=[...rows].sort((a,b)=>calc(b)[fSort.value]-calc(a)[fSort.value]);
  let rem=Math.max(1,(+daysTotal.value)-(+daysPassed.value));
@@ -292,15 +292,16 @@ function renderAnalytics(){let _am=document.getElementById('aMonth'),_ay=documen
  atRows.map((x,i)=>`<tr class="${x.r.type=='branch'?'branch-row':x.r.type=='area'?'area-row':''}"><td>${i+1}</td><td>${x.r.branch}</td><td class="nm"><b>${x.r.name}</b>${typeBadge(x.r)}</td><td>${x.r.code}</td><td><b>${fmt(x.mob)}</b></td><td>${pill(x.cover)}</td><td>${pill(x.screen)}</td><td>${pill(x.ins)}</td><td>${pill(x.ele)}</td><td>${pill(x.apple)}</td><td>${x.accQty.toFixed(2)}</td><td><b>${fmt(x.accVal)}</b></td></tr>`).join('')+'</tbody>';
  const mobAgg=(keyCol,key)=>_sheet2.reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key||+row[7]!=1)return s;s.qty+=(+row[3]||0);s.amt+=(+row[2]||0);return s},{qty:0,amt:0});
  let aspRows=rows.map(r=>{let a;
-  if(r.type=='area')a=ROWS.filter(x=>x.type=='branch').reduce((s,b)=>{let x=mobAgg(4,b.code);s.qty+=x.qty;s.amt+=x.amt;return s},{qty:0,amt:0});
-  else a=mobAgg(r.type=='branch'?4:0,r.code);
+  if(r.type=='area'&&_agg)a=_src.filter(x=>x.type=='branch').reduce((s,b)=>{let x=_agg.mob[+b.code]||{qty:0,amt:0};s.qty+=x.qty;s.amt+=x.amt;return s},{qty:0,amt:0});
+  else if(r.type=='area')a=ROWS.filter(x=>x.type=='branch').reduce((s,b)=>{let x=mobAgg(4,b.code);s.qty+=x.qty;s.amt+=x.amt;return s},{qty:0,amt:0});
+  else a=_agg?(_agg.mob[+r.code]||{qty:0,amt:0}):mobAgg(r.type=='branch'?4:0,r.code);
   return{r:r,qty:a.qty,amt:a.amt,asp:a.qty?a.amt/a.qty:0}});
  let aq=(aspSearch.value||'').toLowerCase();aspRows=aspRows.filter(x=>!aq||(x.r.branch+x.r.name+x.r.code).toLowerCase().includes(aq));let ap=aspSort.value.split('-');aspRows.sort((a,b)=>ap[1]=='desc'?b[ap[0]]-a[ap[0]]:a[ap[0]]-b[ap[0]]);
  aspTbl.innerHTML='<thead><tr><th>#</th><th>Branch</th><th>Employee</th><th>Code</th><th>عدد الموبايلات</th><th>قيمة الموبايلات</th><th>ASP</th></tr></thead><tbody>'+
  aspRows.map((x,i)=>`<tr class="${x.r.type=='branch'?'branch-row':x.r.type=='area'?'area-row':''}"><td>${i+1}</td><td>${x.r.branch}</td><td class="nm"><b>${x.r.name}</b>${typeBadge(x.r)}</td><td>${x.r.code}</td><td>${fmt(x.qty)}</td><td>${fmt(x.amt)}</td><td><b>${fmt(x.asp)}</b></td></tr>`).join('')+'</tbody>';
  
  const insAgg=(keyCol,key)=>_sheet2.reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key||+row[7]!=24)return s;s.qty+=(+row[3]||0);s.amt+=(+row[2]||0);return s},{qty:0,amt:0});
- let insRows=rows.filter(r=>r.type!='area').map(r=>{let a=insAgg(r.type=='branch'?4:0,r.code);return{r:r,qty:a.qty,amt:a.amt}});
+ let insRows=rows.filter(r=>r.type!='area').map(r=>{let a=_agg?(_agg.ins[+r.code]||{qty:0,amt:0}):insAgg(r.type=='branch'?4:0,r.code);return{r:r,qty:a.qty,amt:a.amt}});
  let iq=(insSearch.value||'').toLowerCase();insRows=insRows.filter(x=>!iq||(x.r.branch+x.r.name+x.r.code).toLowerCase().includes(iq));let ip=insSort.value.split('-');insRows.sort((a,b)=>ip[1]=='desc'?b[ip[0]]-a[ip[0]]:a[ip[0]]-b[ip[0]]);
  insTbl.innerHTML='<thead><tr><th>#</th><th>Branch</th><th>Employee</th><th>Code</th><th>عدد التأمين</th><th>قيمة التأمين</th></tr></thead><tbody>'+
  insRows.map((x,i)=>`<tr class="${x.r.type=='branch'?'branch-row':''}"><td>${i+1}</td><td>${x.r.branch}</td><td class="nm"><b>${x.r.name}</b>${typeBadge(x.r)}</td><td>${x.r.code}</td><td><b>${fmt(x.qty)}</b></td><td>${fmt(x.amt)}</td></tr>`).join('')+'</tbody>';
@@ -327,7 +328,7 @@ file.onchange=async e=>{for(let f of e.target.files){let book=await parseWorkboo
 
 const MONTHNAMES=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 let MONTHDATA={};try{MONTHDATA=JSON.parse(localStorage.getItem('dream2000months')||'{}')}catch(e){}
-let curMonth=11,mCharts={};
+let curMonth=new Date().getMonth(),mCharts={};
 function monthAchsFromSources(src){const sum=(sheet,col,key,classId)=>(src[sheet]||[]).reduce((s,row)=>{if(!row||+row[4]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
  discoverFrom(Object.values(src));let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=SRC.map(s=>sum(s[0],s[1],r.code,s[2])));
  out['__area']=CATS.map((_,i)=>Object.keys(out).reduce((s,b)=>s+out[b][i],0));return out}
@@ -520,7 +521,10 @@ function sealCurrentMonth(){let y=+document.getElementById('sealYear').value,m=+
  if(!y){alert('اكتب السنة');return}
  if(SNAPSHOTS[y]&&SNAPSHOTS[y][m]&&!confirm('الشهر ده مختوم قبل كده، تستبدل الختم بالجدول الحالي؟'))return;
  SNAPSHOTS[y]=SNAPSHOTS[y]||{};
- SNAPSHOTS[y][m]={rows:JSON.parse(JSON.stringify(ROWS)),days:{t:+daysTotal.value,p:+daysPassed.value},sources:JSON.parse(JSON.stringify(SOURCES)),sealedAt:Date.now()};
+ let _agg={mob:{},ins:{}};(SOURCES['Sheet2']||[]).forEach(row=>{if(!row||isNaN(+row[0]))return;
+  let k=+row[7]==1?'mob':+row[7]==24?'ins':null;if(!k)return;
+  [row[0],row[4]].forEach(code=>{let c=+code;if(!c)return;_agg[k][c]=_agg[k][c]||{qty:0,amt:0};_agg[k][c].qty+=(+row[3]||0);_agg[k][c].amt+=(+row[2]||0)})});
+ SNAPSHOTS[y][m]={agg:_agg,rows:JSON.parse(JSON.stringify(ROWS)),days:{t:+daysTotal.value,p:+daysPassed.value},sealedAt:Date.now()};
  try{localStorage.setItem('dream2000snapshots',JSON.stringify(SNAPSHOTS))}catch(e){}
  if(typeof fbSave=='function')fbSave();
  alert('اتختم جدول '+MONTHNAMES[m]+' '+y+' واتنقل لتحليل البيانات')}
@@ -578,5 +582,5 @@ function closeYear(){if(!confirm('تقفل سنة '+curYear+' وتفتح '+(curY
  YEARS[curYear]=MONTHDATA;curYear=curYear+1;if(!YEARS[curYear])YEARS[curYear]={};
  MONTHDATA=YEARS[curYear];curMonth=0;saveMonths();renderMonths()}
 
-loadDays();applyTargetEdits();initFilters();renderYearTabs();renderUploads();renderTable();fbLoad();
+loadDays();applyTargetEdits();initFilters();renderYearTabs();renderUploads();renderTable();document.getElementById('aMonth').value='';fbLoad();
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
