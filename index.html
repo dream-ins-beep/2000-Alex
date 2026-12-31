@@ -110,7 +110,7 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 @media(max-width:720px){.charts{grid-template-columns:1fr}}
 </style></head><body>
 <header><div class="top"><div class="brand"><img src="logo.jpg" alt="Dream 2000" style="height:54px;border-radius:10px;background:#000"><div><h1>DREAM 2000</h1><p>ابانوب شكري حليم حليم · 3090</p></div></div></div>
-<nav class="tabs"><button class="tab on" onclick="showPage('target',this)">التارجت</button><button class="tab" onclick="showPage('analytics',this)">تحليل البيانات</button><button class="tab" onclick="showPage('months',this)">مقارنة الشهور</button></nav></header>
+<nav class="tabs"><button class="tab on" data-page="target" onclick="showPage('target',this);saveUI()\">التارجت</button><button class="tab" data-page="analytics" onclick="showPage('analytics',this);saveUI()\">تحليل البيانات</button><button class="tab" data-page="months" onclick="showPage('months',this);saveUI()\">مقارنة الشهور</button></nav></header>
 <main>
 <section id="page-target">
 <div class="uploads" id="uploads"></div>
@@ -340,7 +340,7 @@ function renderMonths(){seedMonth();
  Object.values(MONTHDATA).forEach(d=>{if(d&&d.achs)Object.keys(d.achs).forEach(k=>{if(k!='__area')_mb.add(k)})});
  let _cur=mBranch.value;mBranch.innerHTML='<option value="__area">كل الفروع (3090)</option>'+[..._mb].map(b=>`<option>${b}</option>`).join('');if(_cur)mBranch.value=_cur;
  openMonth(curMonth,true)}
-function openMonth(i,keep){curMonth=i;
+function openMonth(i,keep){curMonth=i;if(typeof saveUI=='function')saveUI();
  if(i==12){document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==12));
   monthDetail.innerHTML=`<h3>المجمع — كل الشهور</h3><div class="uploads">${SRCNAMES.map(n=>`<label class="up"><b>${n}</b><span>ارفع شيت ${n} المجمع وهيتوزع على الشهور</span><span class="st">اختيار ملف</span><span class="st" style="color:#b91c1c;font-weight:800;cursor:pointer" onclick="event.preventDefault();event.stopPropagation();clearMonthSheet('${n}')">مسح شيت ${n} بس ✕</span><input type="file" multiple accept=".xlsx,.xls" onchange="uploadMonthSheet('${n}',this.files)"></label>`).join('')}</div><button type="button" onclick="resetMonthSheets()" style="padding:12px 18px;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-weight:800;cursor:pointer">Reset التوتال — كل الشهور</button>`;
   renderMonthCharts();return}document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==i));
@@ -517,6 +517,18 @@ function deleteTargetRow(){let r=ROWS[+teRow.value];if(!r||r.type=='area'){alert
  loadTargetEditor();renderAll();if(typeof fbSave=='function')fbSave()}
 
 let SNAPSHOTS={};try{SNAPSHOTS=JSON.parse(localStorage.getItem('dream2000snapshots')||'{}')}catch(e){}
+
+const UI_IDS=['branchFilter','search','daysTotal','daysPassed','sealYear','sealMonthSel','aYear','aMonth','fBranch','fType','fRow','fCat','fCat2','fSort','dSearch','dSort','atSearch','atSort','aspSearch','aspSort','insSearch','insSort','rSearch','rSort'];
+let UI_STATE={};try{UI_STATE=JSON.parse(localStorage.getItem('dream2000ui')||'{}')}catch(e){}
+function saveUI(){UI_IDS.forEach(id=>{let el=document.getElementById(id);if(el)UI_STATE[id]=el.value});
+ UI_STATE._tab=document.querySelector('.tab.on')?document.querySelector('.tab.on').dataset.page:UI_STATE._tab;
+ UI_STATE._curMonth=curMonth;UI_STATE._curYear=curYear;
+ try{localStorage.setItem('dream2000ui',JSON.stringify(UI_STATE))}catch(e){}}
+function restoreUI(){UI_IDS.forEach(id=>{let el=document.getElementById(id);if(!el||UI_STATE[id]==null)return;
+  if(el.tagName=='SELECT'&&![...el.options].some(o=>o.value==UI_STATE[id]))return;el.value=UI_STATE[id]});
+ if(UI_STATE._curMonth!=null)curMonth=UI_STATE._curMonth;
+ if(UI_STATE._tab){let btn=document.querySelector('.tab[data-page="'+UI_STATE._tab+'"]');if(btn)showPage(UI_STATE._tab,btn)}}
+document.addEventListener('change',saveUI);document.addEventListener('input',saveUI);
 function sealCurrentMonth(){let y=+document.getElementById('sealYear').value,m=+document.getElementById('sealMonthSel').value;
  if(!y){alert('اكتب السنة');return}
  if(SNAPSHOTS[y]&&SNAPSHOTS[y][m]&&!confirm('الشهر ده مختوم قبل كده، تستبدل الختم بالجدول الحالي؟'))return;
@@ -582,5 +594,5 @@ function closeYear(){if(!confirm('تقفل سنة '+curYear+' وتفتح '+(curY
  YEARS[curYear]=MONTHDATA;curYear=curYear+1;if(!YEARS[curYear])YEARS[curYear]={};
  MONTHDATA=YEARS[curYear];curMonth=0;saveMonths();renderMonths()}
 
-loadDays();applyTargetEdits();initFilters();renderYearTabs();renderUploads();renderTable();document.getElementById('aMonth').value='';fbLoad();
+loadDays();applyTargetEdits();initFilters();renderYearTabs();renderUploads();renderTable();restoreUI();renderTable();renderMonths();fbLoad().then(()=>{restoreUI();renderTable();renderMonths();if(typeof renderAnalytics=='function')renderAnalytics()});
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
