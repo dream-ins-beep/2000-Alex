@@ -119,6 +119,8 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 <div class="toolbar"><div class="field"><label>الصف</label><select id="teRow" onchange="loadTargetEditor()"></select></div></div>
 <div class="toolbar" id="teInputs"></div>
 <button type="button" onclick="saveTargetEditor()" style="padding:12px 18px;border:0;border-radius:12px;background:#0b9b84;color:#fff;font-weight:800;cursor:pointer">حفظ التارجت</button>
+<button type="button" onclick="splitBranchTargets(ROWS[+teRow.value].branch);loadTargetEditor();renderAll()" style="padding:12px 18px;border:0;border-radius:12px;background:#123a63;color:#fff;font-weight:800;cursor:pointer">تقسيم تارجت الفرع على السيلز</button>
+<button type="button" onclick="deleteTargetRow()" style="padding:12px 18px;border:0;border-radius:12px;background:#b91c1c;color:#fff;font-weight:800;cursor:pointer">مسح الصف ده</button>
 <h3 style="margin-top:18px">إضافة فرع / سيلز يدوي</h3>
 <div class="toolbar"><div class="field"><label>الفرع</label><input id="teBranch"></div><div class="field"><label>الاسم</label><input id="teName"></div><div class="field"><label>الكود</label><input id="teCode"></div></div>
 <button type="button" onclick="addTargetRow()" style="padding:12px 18px;border:0;border-radius:12px;background:#123a63;color:#fff;font-weight:800;cursor:pointer">إضافة الصف</button></div>
@@ -440,9 +442,9 @@ async function fbAuth(){if(fbToken)return fbToken;try{
  let d=await r.json();fbToken=d.idToken||null;
  if(d.refreshToken)localStorage.setItem('dream2000fbrefresh',d.refreshToken)}catch(e){}return fbToken}
 function fbSave(){if(!fbReady)return;clearTimeout(fbTimer);fbTimer=setTimeout(async()=>{try{
- await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({SOURCES:SOURCES,UPLOADED:[...UPLOADED],MONTHDATA:MONTHDATA,YEARS:YEARS,curYear:curYear,TARGET_EDITS:TARGET_EDITS,days:{t:daysTotal.value,p:daysPassed.value},updatedAt:Date.now()})})}catch(e){}},800)}
+ await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({SOURCES:SOURCES,UPLOADED:[...UPLOADED],MONTHDATA:MONTHDATA,YEARS:YEARS,curYear:curYear,TARGET_EDITS:TARGET_EDITS,DELETED_ROWS:DELETED_ROWS,days:{t:daysTotal.value,p:daysPassed.value},updatedAt:Date.now()})})}catch(e){}},800)}
 async function fbLoad(){try{let r=await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth());let d=await r.json();
- if(d&&d.SOURCES){Object.assign(SOURCES,d.SOURCES);UPLOADED=new Set(d.UPLOADED||[]);if(d.TARGET_EDITS){TARGET_EDITS=d.TARGET_EDITS;applyTargetEdits()}if(d.YEARS&&Object.keys(d.YEARS).length){YEARS=d.YEARS;curYear=d.curYear||curYear;if(!YEARS[curYear])YEARS[curYear]={};MONTHDATA=YEARS[curYear]}else if(d.MONTHDATA){MONTHDATA=d.MONTHDATA;YEARS[curYear]=MONTHDATA}renderYearTabs();
+ if(d&&d.SOURCES){Object.assign(SOURCES,d.SOURCES);UPLOADED=new Set(d.UPLOADED||[]);if(d.DELETED_ROWS){DELETED_ROWS=d.DELETED_ROWS;saveDeleted()}if(d.TARGET_EDITS){TARGET_EDITS=d.TARGET_EDITS;applyTargetEdits()}if(d.YEARS&&Object.keys(d.YEARS).length){YEARS=d.YEARS;curYear=d.curYear||curYear;if(!YEARS[curYear])YEARS[curYear]={};MONTHDATA=YEARS[curYear]}else if(d.MONTHDATA){MONTHDATA=d.MONTHDATA;YEARS[curYear]=MONTHDATA}renderYearTabs();
   if(d.days){if(d.days.t)daysTotal.value=d.days.t;if(d.days.p)daysPassed.value=d.days.p}
   recompute();renderUploads();renderTable()}
  }catch(e){}fbReady=true}
@@ -476,15 +478,37 @@ function discoverFrom(lists){let changed=false;
  (lists||[]).forEach(rows=>{(rows||[]).slice(1).forEach(row=>{
   if(!row||!+row[4])return;let site=+row[4],bname=siteName(row[5])||('Site '+site);
   let br=ROWS.find(r=>r.type=='branch'&&+r.code==site);
-  if(!br){br={branch:bname,name:bname,code:String(site),targets:Array(13).fill(0),achs:Array(13).fill(0),type:'branch'};
+  if(!br&&!DELETED_ROWS.includes(bname+'|'+site)){br={branch:bname,name:bname,code:String(site),targets:Array(13).fill(0),achs:Array(13).fill(0),type:'branch'};
    ROWS.splice(areaIdx<0?ROWS.length:areaIdx,0,br);areaIdx++;brCodes.add(String(site));changed=true}
-  if(+row[0]&&row[1]){let key=br.branch+'|'+(+row[0]);
+  if(br&&+row[0]&&row[1]&&!DELETED_ROWS.includes(br.branch+'|'+(+row[0]))){let key=br.branch+'|'+(+row[0]);
    if(!empKeys.has(key)&&!ROWS.some(r=>r.type!='area'&&+r.code==+row[0]&&r.branch==br.branch)){
     let emp={branch:br.branch,name:String(row[1]).trim(),code:String(+row[0]),targets:Array(13).fill(0),achs:Array(13).fill(0),type:'employee'};
     let idx=ROWS.indexOf(br)+1;while(idx<ROWS.length&&ROWS[idx].branch==br.branch&&ROWS[idx].type=='employee')idx++;
     ROWS.splice(idx,0,emp);empKeys.add(key);changed=true}}})});
- if(changed){applyTargetEdits();initFilters()}
+ if(changed){applyTargetEdits();splitAllBranches();initFilters()}
  return changed}
+
+let DELETED_ROWS=[];try{DELETED_ROWS=JSON.parse(localStorage.getItem('dream2000deleted')||'[]')}catch(e){}
+function saveDeleted(){try{localStorage.setItem('dream2000deleted',JSON.stringify(DELETED_ROWS))}catch(e){}}
+function splitBranchTargets(branch){let br=ROWS.find(r=>r.type=='branch'&&r.branch==branch);if(!br)return;
+ let emps=ROWS.filter(r=>r.type=='employee'&&r.branch==branch);if(!emps.length)return;
+ emps.forEach(e=>{e.targets=br.targets.map(t=>t/emps.length);
+  TARGET_EDITS[e.branch+'|'+e.code]=e.targets.slice()});
+ try{localStorage.setItem('dream2000targets',JSON.stringify(TARGET_EDITS))}catch(e){}}
+function splitAllBranches(){[...new Set(ROWS.filter(r=>r.type=='branch').map(r=>r.branch))].forEach(splitBranchTargets)}
+function deleteTargetRow(){let r=ROWS[+teRow.value];if(!r||r.type=='area'){alert('اختار سيلز أو فرع');return}
+ let msg=r.type=='branch'?('تمسح فرع '+r.branch+' وكل السيلز اللي فيه؟'):('تمسح '+r.name+' من '+r.branch+'؟');
+ if(!confirm(msg))return;
+ let branch=r.branch;
+ let gone=r.type=='branch'?ROWS.filter(x=>x.branch==branch&&x.type!='area'):[r];
+ gone.forEach(x=>{let k=x.branch+'|'+x.code;if(!DELETED_ROWS.includes(k))DELETED_ROWS.push(k);
+  delete TARGET_EDITS[k]});
+ ROWS=ROWS.filter(x=>!gone.includes(x));
+ saveDeleted();
+ try{localStorage.setItem('dream2000targets',JSON.stringify(TARGET_EDITS))}catch(e){}
+ if(r.type=='employee')splitBranchTargets(branch);
+ initFilters();teRow.innerHTML=ROWS.map((x,i)=>`<option value="${i}">${x.branch} — ${x.name} (${x.code})</option>`).join('');
+ loadTargetEditor();renderAll();if(typeof fbSave=='function')fbSave()}
 function openTargetEditor(){let d=document.getElementById('targetEditor');d.classList.toggle('hidden');
  teRow.innerHTML=ROWS.map((r,i)=>`<option value="${i}">${r.branch} — ${r.name} (${r.code})</option>`).join('');
  loadTargetEditor()}
@@ -494,14 +518,14 @@ function saveTargetEditor(){let r=ROWS[+teRow.value];if(!r)return;
  r.targets=CATS.map((_,i)=>+document.getElementById('te'+i).value||0);
  TARGET_EDITS[r.branch+'|'+r.code]=r.targets.slice();
  try{localStorage.setItem('dream2000targets',JSON.stringify(TARGET_EDITS))}catch(e){}
- renderAll();if(typeof fbSave=='function')fbSave();alert('اتحفظ التارجت')}
+ if(r.type=='branch')splitBranchTargets(r.branch);renderAll();if(typeof fbSave=='function')fbSave();alert('اتحفظ التارجت')}
 function addTargetRow(){let b=teBranch.value.trim(),n=teName.value.trim(),c=teCode.value.trim();
  if(!b||!n||!c){alert('اكتب الفرع والاسم والكود');return}
  if(ROWS.some(r=>r.branch==b&&String(r.code)==c)){alert('الصف ده موجود');return}
  let isBranch=!ROWS.some(r=>r.type=='branch'&&r.branch==b);
  let row={branch:b,name:n,code:c,targets:Array(13).fill(0),achs:Array(13).fill(0),type:isBranch?'branch':'employee'};
  let ai=ROWS.findIndex(r=>r.type=='area');ROWS.splice(ai<0?ROWS.length:ai,0,row);
- initFilters();openTargetEditor();teRow.value=ROWS.indexOf(row);loadTargetEditor();renderAll()}
+ if(row.type=='employee')splitBranchTargets(b);initFilters();teRow.innerHTML=ROWS.map((x,i)=>`<option value="${i}">${x.branch} — ${x.name} (${x.code})</option>`).join('');teRow.value=ROWS.indexOf(row);loadTargetEditor();renderAll()}
 // Years
 let YEARS={},curYear=2026;
 try{YEARS=JSON.parse(localStorage.getItem('dream2000years')||'{}');curYear=+localStorage.getItem('dream2000curYear')||2026}catch(e){}
