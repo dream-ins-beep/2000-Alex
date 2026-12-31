@@ -259,7 +259,7 @@ function renderAnalytics(){let _am=document.getElementById('aMonth'),_ay=documen
   let _d=(YEARS[+_ay.value]||{})[+_am.value];
   if(!_snap&&_d&&_d.achs)_src=ROWS.map(r=>{let a=r.type=='area'?_d.achs['__area']:(r.type=='branch'?_d.achs[r.branch]:null);
    return a?Object.assign({},r,{achs:a.slice()}):Object.assign({},r,{achs:Array(13).fill(0)})})}
- if(!_am||_am.value==='')renderSnapshotTable(null);let rows=_src.filter(r=>(fBranch.value=='all'||r.branch==fBranch.value)&&(fType.value=='all'||r.type==fType.value));if(!rows.length)rows=ROWS;
+ if(!_am||_am.value==='')renderSnapshotTable(null);let _sheet2=(_snap&&_snap.sources&&_snap.sources['Sheet2'])||SOURCES['Sheet2']||[];let rows=_src.filter(r=>(fBranch.value=='all'||r.branch==fBranch.value)&&(fType.value=='all'||r.type==fType.value));if(!rows.length)rows=ROWS;
  let sel=_src[+fRow.value]||_src[0],c=calc(sel),ci=+fCat.value,ci2=+fCat2.value;
  let sorted=[...rows].sort((a,b)=>calc(b)[fSort.value]-calc(a)[fSort.value]);
  let rem=Math.max(1,(+daysTotal.value)-(+daysPassed.value));
@@ -290,7 +290,7 @@ function renderAnalytics(){let _am=document.getElementById('aMonth'),_ay=documen
  let atp=atSort.value.split('-');atRows.sort((a,b)=>b[atp[0]]-a[atp[0]]);
  atTbl.innerHTML='<thead><tr><th>#</th><th>Branch</th><th>Employee</th><th>Code</th><th>عدد الموبايلات</th><th>نسبة الكفر من الموبايل</th><th>نسبة السكرين من الموبايل</th><th>نسبة التأمين من الموبايل</th><th>نسبة الإلكتريك من الموبايل</th><th>نسبة Apple من الموبايل</th><th>اكسسوار لكل موبايل (عدد)</th><th>قيمة الاكسسوار لكل موبايل</th></tr></thead><tbody>'+
  atRows.map((x,i)=>`<tr class="${x.r.type=='branch'?'branch-row':x.r.type=='area'?'area-row':''}"><td>${i+1}</td><td>${x.r.branch}</td><td class="nm"><b>${x.r.name}</b>${typeBadge(x.r)}</td><td>${x.r.code}</td><td><b>${fmt(x.mob)}</b></td><td>${pill(x.cover)}</td><td>${pill(x.screen)}</td><td>${pill(x.ins)}</td><td>${pill(x.ele)}</td><td>${pill(x.apple)}</td><td>${x.accQty.toFixed(2)}</td><td><b>${fmt(x.accVal)}</b></td></tr>`).join('')+'</tbody>';
- const mobAgg=(keyCol,key)=>(SOURCES['Sheet2']||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key||+row[7]!=1)return s;s.qty+=(+row[3]||0);s.amt+=(+row[2]||0);return s},{qty:0,amt:0});
+ const mobAgg=(keyCol,key)=>_sheet2.reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key||+row[7]!=1)return s;s.qty+=(+row[3]||0);s.amt+=(+row[2]||0);return s},{qty:0,amt:0});
  let aspRows=rows.map(r=>{let a;
   if(r.type=='area')a=ROWS.filter(x=>x.type=='branch').reduce((s,b)=>{let x=mobAgg(4,b.code);s.qty+=x.qty;s.amt+=x.amt;return s},{qty:0,amt:0});
   else a=mobAgg(r.type=='branch'?4:0,r.code);
@@ -299,7 +299,7 @@ function renderAnalytics(){let _am=document.getElementById('aMonth'),_ay=documen
  aspTbl.innerHTML='<thead><tr><th>#</th><th>Branch</th><th>Employee</th><th>Code</th><th>عدد الموبايلات</th><th>قيمة الموبايلات</th><th>ASP</th></tr></thead><tbody>'+
  aspRows.map((x,i)=>`<tr class="${x.r.type=='branch'?'branch-row':x.r.type=='area'?'area-row':''}"><td>${i+1}</td><td>${x.r.branch}</td><td class="nm"><b>${x.r.name}</b>${typeBadge(x.r)}</td><td>${x.r.code}</td><td>${fmt(x.qty)}</td><td>${fmt(x.amt)}</td><td><b>${fmt(x.asp)}</b></td></tr>`).join('')+'</tbody>';
  
- const insAgg=(keyCol,key)=>(SOURCES['Sheet2']||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key||+row[7]!=24)return s;s.qty+=(+row[3]||0);s.amt+=(+row[2]||0);return s},{qty:0,amt:0});
+ const insAgg=(keyCol,key)=>_sheet2.reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key||+row[7]!=24)return s;s.qty+=(+row[3]||0);s.amt+=(+row[2]||0);return s},{qty:0,amt:0});
  let insRows=rows.filter(r=>r.type!='area').map(r=>{let a=insAgg(r.type=='branch'?4:0,r.code);return{r:r,qty:a.qty,amt:a.amt}});
  let iq=(insSearch.value||'').toLowerCase();insRows=insRows.filter(x=>!iq||(x.r.branch+x.r.name+x.r.code).toLowerCase().includes(iq));let ip=insSort.value.split('-');insRows.sort((a,b)=>ip[1]=='desc'?b[ip[0]]-a[ip[0]]:a[ip[0]]-b[ip[0]]);
  insTbl.innerHTML='<thead><tr><th>#</th><th>Branch</th><th>Employee</th><th>Code</th><th>عدد التأمين</th><th>قيمة التأمين</th></tr></thead><tbody>'+
@@ -520,7 +520,7 @@ function sealCurrentMonth(){let y=+document.getElementById('sealYear').value,m=+
  if(!y){alert('اكتب السنة');return}
  if(SNAPSHOTS[y]&&SNAPSHOTS[y][m]&&!confirm('الشهر ده مختوم قبل كده، تستبدل الختم بالجدول الحالي؟'))return;
  SNAPSHOTS[y]=SNAPSHOTS[y]||{};
- SNAPSHOTS[y][m]={rows:JSON.parse(JSON.stringify(ROWS)),days:{t:+daysTotal.value,p:+daysPassed.value},sealedAt:Date.now()};
+ SNAPSHOTS[y][m]={rows:JSON.parse(JSON.stringify(ROWS)),days:{t:+daysTotal.value,p:+daysPassed.value},sources:JSON.parse(JSON.stringify(SOURCES)),sealedAt:Date.now()};
  try{localStorage.setItem('dream2000snapshots',JSON.stringify(SNAPSHOTS))}catch(e){}
  if(typeof fbSave=='function')fbSave();
  alert('اتختم جدول '+MONTHNAMES[m]+' '+y+' واتنقل لتحليل البيانات')}
