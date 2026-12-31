@@ -549,7 +549,13 @@ function saveTargetEditor(){let r=ROWS[+teRow.value];if(!r)return;
  r.targets=CATS.map((_,i)=>+document.getElementById('te'+i).value||0);
  TARGET_EDITS[r.branch+'|'+r.code]=r.targets.slice();
  try{localStorage.setItem('dream2000targets',JSON.stringify(TARGET_EDITS))}catch(e){}
- if(r.type=='branch')splitBranchTargets(r.branch);renderAll();if(typeof fbSave=='function')fbSave();alert('اتحفظ التارجت')}
+ if(r.type=='branch')splitBranchTargets(r.branch);
+ if(r.type=='employee'){let br=ROWS.find(x=>x.type=='branch'&&x.branch==r.branch);
+  let others=ROWS.filter(x=>x.type=='employee'&&x.branch==r.branch&&x!==r);
+  if(br&&others.length){others.forEach(o=>{o.targets=br.targets.map((t,i)=>Math.max(0,t-r.targets[i])/others.length);
+   TARGET_EDITS[o.branch+'|'+o.code]=o.targets.slice()});
+   try{localStorage.setItem('dream2000targets',JSON.stringify(TARGET_EDITS))}catch(e){}}}
+ renderAll();if(typeof fbSave=='function')fbSave();alert('اتحفظ التارجت')}
 function addTargetRow(){let b=teBranch.value.trim(),n=teName.value.trim(),c=teCode.value.trim();
  if(!b||!n||!c){alert('اكتب الفرع والاسم والكود');return}
  if(ROWS.some(r=>r.branch==b&&String(r.code)==c)){alert('الصف ده موجود');return}
