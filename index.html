@@ -114,6 +114,14 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 <main>
 <section id="page-target">
 <div class="uploads" id="uploads"></div>
+<div style="margin:10px 0"><button type="button" onclick="openTargetEditor()" style="padding:12px 18px;border:0;border-radius:12px;background:#123a63;color:#fff;font-weight:800;cursor:pointer">أداة تعديل التارجت</button></div>
+<div class="card hidden" id="targetEditor"><h3>تعديل التارجت</h3>
+<div class="toolbar"><div class="field"><label>الصف</label><select id="teRow" onchange="loadTargetEditor()"></select></div></div>
+<div class="toolbar" id="teInputs"></div>
+<button type="button" onclick="saveTargetEditor()" style="padding:12px 18px;border:0;border-radius:12px;background:#0b9b84;color:#fff;font-weight:800;cursor:pointer">حفظ التارجت</button>
+<h3 style="margin-top:18px">إضافة فرع / سيلز يدوي</h3>
+<div class="toolbar"><div class="field"><label>الفرع</label><input id="teBranch"></div><div class="field"><label>الاسم</label><input id="teName"></div><div class="field"><label>الكود</label><input id="teCode"></div></div>
+<button type="button" onclick="addTargetRow()" style="padding:12px 18px;border:0;border-radius:12px;background:#123a63;color:#fff;font-weight:800;cursor:pointer">إضافة الصف</button></div>
 <div class="toolbar">
 <div class="field"><label>ملف Excel كامل</label><input type="file" id="file" multiple accept=".xlsx,.xls"></div>
 <div class="field"><label>أيام الشهر</label><input type="number" id="daysTotal" value="31" onchange="saveDays()"></div>
@@ -125,6 +133,8 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 </section>
 <section id="page-analytics" class="hidden">
 <div class="toolbar">
+<div class="field"><label>السنة</label><select id="aYear" onchange="renderAnalytics()"></select></div>
+<div class="field"><label>الشهر</label><select id="aMonth" onchange="renderAnalytics()"><option value="">الحالي (التارجت)</option></select></div>
 <div class="field"><label>الفرع</label><select id="fBranch" onchange="renderAnalytics()"></select></div>
 <div class="field"><label>تقارن إيه؟</label><select id="fType" onchange="renderAnalytics()"><option value="branch" selected>مقارنة فروع</option><option value="employee">مقارنة سيلز</option><option value="area">3090</option></select></div>
 <div class="field"><label>الصف</label><select id="fRow" onchange="renderAnalytics()"></select></div>
@@ -165,7 +175,7 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 <div class="field"><label>اتجاه الترتيب</label><select id="rDir" onchange="renderAnalytics()"><option value="desc">الأعلى للأقل</option><option value="asc">الأقل للأعلى</option></select></div></div>
 <div class="wrap"><table class="small" id="rank"></table></div></div>
 </section>
-<section id="page-months" class="hidden">
+<section id="page-months" class="hidden"><div id="yearTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
 <div class="months" id="monthGrid"></div>
 <div class="card" id="monthDetail"></div>
 <div class="toolbar"><div class="field"><label>تقارن مين؟</label><select id="mBranch" onchange="renderMonthCharts()"></select></div>
@@ -210,7 +220,7 @@ async function uploadSource(name,files){if(!files||!files.length)return;
   let sn=Object.keys(book).find(n=>n.toLowerCase()==name.toLowerCase())||Object.keys(book)[0];
   SOURCES[name]=mergeRows(SOURCES[name],book[sn])}
  UPLOADED.add(name);recompute();renderUploads(name);fbSave()}
-function recompute(){const sum=(sheet,col,keyCol,key,classId)=>(SOURCES[sheet]||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
+function recompute(){discoverFrom(Object.values(SOURCES));const sum=(sheet,col,keyCol,key,classId)=>(SOURCES[sheet]||[]).reduce((s,row)=>{if(!row||isNaN(+row[0])||+row[keyCol]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
  ROWS.forEach(r=>{if(r.type!='area')r.achs=SRC.map(s=>sum(s[0],s[1],r.type=='branch'?4:0,r.code,s[2]))});
  let area=ROWS.find(r=>r.type=='area'),br=ROWS.filter(r=>r.type=='branch');
  area.achs=CATS.map((_,i)=>br.reduce((s,r)=>s+r.achs[i],0));renderAll()}
@@ -237,8 +247,13 @@ function chart(id,labels,data,label,color,data2,label2){if(charts[id])charts[id]
  let cfg={type:'bar',data:{labels:labels},options:{responsive:true,maintainAspectRatio:false}};
  cfg.data['data'+'sets']=ds;
  charts[id]=new Chart(document.getElementById(id),cfg)}
-function renderAnalytics(){let rows=ROWS.filter(r=>(fBranch.value=='all'||r.branch==fBranch.value)&&(fType.value=='all'||r.type==fType.value));if(!rows.length)rows=ROWS;
- let sel=ROWS[+fRow.value],c=calc(sel),ci=+fCat.value,ci2=+fCat2.value;
+function renderAnalytics(){let _am=document.getElementById('aMonth'),_ay=document.getElementById('aYear');
+ let _src=ROWS;
+ if(_am&&_am.value!==''&&_ay){let _d=(YEARS[+_ay.value]||{})[+_am.value];
+  if(_d&&_d.achs)_src=ROWS.map(r=>{let a=r.type=='area'?_d.achs['__area']:(r.type=='branch'?_d.achs[r.branch]:null);
+   return a?Object.assign({},r,{achs:a.slice()}):Object.assign({},r,{achs:Array(13).fill(0)})})}
+ let rows=_src.filter(r=>(fBranch.value=='all'||r.branch==fBranch.value)&&(fType.value=='all'||r.type==fType.value));if(!rows.length)rows=ROWS;
+ let sel=_src[+fRow.value]||_src[0],c=calc(sel),ci=+fCat.value,ci2=+fCat2.value;
  let sorted=[...rows].sort((a,b)=>calc(b)[fSort.value]-calc(a)[fSort.value]);
  let rem=Math.max(1,(+daysTotal.value)-(+daysPassed.value));
  kpis.innerHTML=[['Final',pct(c.bf)],['EX',pct(c.bg)],['Weighted',pct(c.bc)],['Insurance MTD',pct(c.bl)],['Insurance Bonus',pct(c.bonus)],['Total Gap',fmt(c.gap[0])],['Daily Required',fmt(Math.max(0,c.gap[0])/rem)],['Insurance Gap',fmt(c.gap[12])]].map(x=>`<div class="kpi"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
@@ -307,13 +322,15 @@ const MONTHNAMES=['يناير','فبراير','مارس','أبريل','مايو'
 let MONTHDATA={};try{MONTHDATA=JSON.parse(localStorage.getItem('dream2000months')||'{}')}catch(e){}
 let curMonth=11,mCharts={};
 function monthAchsFromSources(src){const sum=(sheet,col,key,classId)=>(src[sheet]||[]).reduce((s,row)=>{if(!row||+row[4]!=+key)return s;if(classId!==null&&+row[7]!=classId)return s;return s+(+row[col]||0)},0);
- let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=SRC.map(s=>sum(s[0],s[1],r.code,s[2])));
+ discoverFrom(Object.values(src));let out={};ROWS.filter(r=>r.type=='branch').forEach(r=>out[r.branch]=SRC.map(s=>sum(s[0],s[1],r.code,s[2])));
  out['__area']=CATS.map((_,i)=>Object.keys(out).reduce((s,b)=>s+out[b][i],0));return out}
 function seedMonth(){if(MONTHDATA[11]&&!MONTHDATA[11].src)delete MONTHDATA[11]}
-function saveMonths(){try{localStorage.setItem('dream2000months',JSON.stringify(MONTHDATA))}catch(e){}if(typeof fbSave=='function')fbSave()}
+function saveMonths(){YEARS[curYear]=MONTHDATA;try{localStorage.setItem('dream2000months',JSON.stringify(MONTHDATA));localStorage.setItem('dream2000years',JSON.stringify(YEARS));localStorage.setItem('dream2000curYear',curYear)}catch(e){}if(typeof fbSave=='function')fbSave()}
 function renderMonths(){seedMonth();
  monthGrid.innerHTML=MONTHNAMES.map((n,i)=>{let d=MONTHDATA[i];let has=d&&d.achs&&Object.values(d.achs).some(a=>a&&a.some(v=>v));return `<div class="month ${has?'ready':''} ${i==curMonth?'on':''}" onclick="openMonth(${i})"><b>${n}</b><span>${has?'فيه داتا ✓':'لسه فاضي'}</span></div>`}).join('')+`<div class="month ready ${curMonth==12?'on':''}" onclick="openMonth(12)"><b>المجمع</b><span>كل الشهور</span></div>`;
- mBranch.innerHTML='<option value="__area">كل الفروع (3090)</option>'+[...new Set(ROWS.filter(r=>r.type=='branch').map(r=>r.branch))].map(b=>`<option>${b}</option>`).join('');
+ renderYearTabs();let _mb=new Set(ROWS.filter(r=>r.type=='branch').map(r=>r.branch));
+ Object.values(MONTHDATA).forEach(d=>{if(d&&d.achs)Object.keys(d.achs).forEach(k=>{if(k!='__area')_mb.add(k)})});
+ let _cur=mBranch.value;mBranch.innerHTML='<option value="__area">كل الفروع (3090)</option>'+[..._mb].map(b=>`<option>${b}</option>`).join('');if(_cur)mBranch.value=_cur;
  openMonth(curMonth,true)}
 function openMonth(i,keep){curMonth=i;
  if(i==12){document.querySelectorAll('.month').forEach((x,j)=>x.classList.toggle('on',j==12));
@@ -423,9 +440,9 @@ async function fbAuth(){if(fbToken)return fbToken;try{
  let d=await r.json();fbToken=d.idToken||null;
  if(d.refreshToken)localStorage.setItem('dream2000fbrefresh',d.refreshToken)}catch(e){}return fbToken}
 function fbSave(){if(!fbReady)return;clearTimeout(fbTimer);fbTimer=setTimeout(async()=>{try{
- await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({SOURCES:SOURCES,UPLOADED:[...UPLOADED],MONTHDATA:MONTHDATA,days:{t:daysTotal.value,p:daysPassed.value},updatedAt:Date.now()})})}catch(e){}},800)}
+ await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({SOURCES:SOURCES,UPLOADED:[...UPLOADED],MONTHDATA:MONTHDATA,YEARS:YEARS,curYear:curYear,TARGET_EDITS:TARGET_EDITS,days:{t:daysTotal.value,p:daysPassed.value},updatedAt:Date.now()})})}catch(e){}},800)}
 async function fbLoad(){try{let r=await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth());let d=await r.json();
- if(d&&d.SOURCES){Object.assign(SOURCES,d.SOURCES);UPLOADED=new Set(d.UPLOADED||[]);if(d.MONTHDATA)MONTHDATA=d.MONTHDATA;
+ if(d&&d.SOURCES){Object.assign(SOURCES,d.SOURCES);UPLOADED=new Set(d.UPLOADED||[]);if(d.TARGET_EDITS){TARGET_EDITS=d.TARGET_EDITS;applyTargetEdits()}if(d.YEARS&&Object.keys(d.YEARS).length){YEARS=d.YEARS;curYear=d.curYear||curYear;if(!YEARS[curYear])YEARS[curYear]={};MONTHDATA=YEARS[curYear]}else if(d.MONTHDATA){MONTHDATA=d.MONTHDATA;YEARS[curYear]=MONTHDATA}renderYearTabs();
   if(d.days){if(d.days.t)daysTotal.value=d.days.t;if(d.days.p)daysPassed.value=d.days.p}
   recompute();renderUploads();renderTable()}
  }catch(e){}fbReady=true}
@@ -447,5 +464,60 @@ function distributeMonthRows(name,rows){let head=rows[0]||[],groups={};
  Object.keys(groups).forEach(m=>{let d=MONTHDATA[m]=MONTHDATA[m]||{src:{},sheets:0};d.src=d.src||{};
   d.src[name]=mergeRows(d.src[name],[head].concat(groups[m]));
   d.sheets=Object.keys(d.src).length;d.achs=monthAchsFromSources(d.src)})}
-loadDays();initFilters();renderUploads();renderTable();fbLoad();
+
+// ===== Dynamic branches/sales + target editor + years =====
+let TARGET_EDITS={};try{TARGET_EDITS=JSON.parse(localStorage.getItem('dream2000targets')||'{}')}catch(e){}
+function applyTargetEdits(){ROWS.forEach(r=>{let t=TARGET_EDITS[r.branch+'|'+r.code];if(t)r.targets=t.slice()})}
+function siteName(v){return String(v||'').replace(/\s*Alexandria\s*/i,'').replace(/\s*Alex\s*$/i,'').trim()}
+function discoverFrom(lists){let changed=false;
+ let brCodes=new Set(ROWS.filter(r=>r.type=='branch').map(r=>String(+r.code)));
+ let empKeys=new Set(ROWS.filter(r=>r.type=='employee').map(r=>r.branch+'|'+(+r.code)));
+ let areaIdx=ROWS.findIndex(r=>r.type=='area');
+ (lists||[]).forEach(rows=>{(rows||[]).slice(1).forEach(row=>{
+  if(!row||!+row[4])return;let site=+row[4],bname=siteName(row[5])||('Site '+site);
+  let br=ROWS.find(r=>r.type=='branch'&&+r.code==site);
+  if(!br){br={branch:bname,name:bname,code:String(site),targets:Array(13).fill(0),achs:Array(13).fill(0),type:'branch'};
+   ROWS.splice(areaIdx<0?ROWS.length:areaIdx,0,br);areaIdx++;brCodes.add(String(site));changed=true}
+  if(+row[0]&&row[1]){let key=br.branch+'|'+(+row[0]);
+   if(!empKeys.has(key)&&!ROWS.some(r=>r.type!='area'&&+r.code==+row[0]&&r.branch==br.branch)){
+    let emp={branch:br.branch,name:String(row[1]).trim(),code:String(+row[0]),targets:Array(13).fill(0),achs:Array(13).fill(0),type:'employee'};
+    let idx=ROWS.indexOf(br)+1;while(idx<ROWS.length&&ROWS[idx].branch==br.branch&&ROWS[idx].type=='employee')idx++;
+    ROWS.splice(idx,0,emp);empKeys.add(key);changed=true}}})});
+ if(changed){applyTargetEdits();initFilters()}
+ return changed}
+function openTargetEditor(){let d=document.getElementById('targetEditor');d.classList.toggle('hidden');
+ teRow.innerHTML=ROWS.map((r,i)=>`<option value="${i}">${r.branch} — ${r.name} (${r.code})</option>`).join('');
+ loadTargetEditor()}
+function loadTargetEditor(){let r=ROWS[+teRow.value];if(!r)return;
+ teInputs.innerHTML=CATS.map((c,i)=>`<div class="field"><label>${c[0]}</label><input type="number" id="te${i}" value="${r.targets[i]||0}"></div>`).join('')}
+function saveTargetEditor(){let r=ROWS[+teRow.value];if(!r)return;
+ r.targets=CATS.map((_,i)=>+document.getElementById('te'+i).value||0);
+ TARGET_EDITS[r.branch+'|'+r.code]=r.targets.slice();
+ try{localStorage.setItem('dream2000targets',JSON.stringify(TARGET_EDITS))}catch(e){}
+ renderAll();if(typeof fbSave=='function')fbSave();alert('اتحفظ التارجت')}
+function addTargetRow(){let b=teBranch.value.trim(),n=teName.value.trim(),c=teCode.value.trim();
+ if(!b||!n||!c){alert('اكتب الفرع والاسم والكود');return}
+ if(ROWS.some(r=>r.branch==b&&String(r.code)==c)){alert('الصف ده موجود');return}
+ let isBranch=!ROWS.some(r=>r.type=='branch'&&r.branch==b);
+ let row={branch:b,name:n,code:c,targets:Array(13).fill(0),achs:Array(13).fill(0),type:isBranch?'branch':'employee'};
+ let ai=ROWS.findIndex(r=>r.type=='area');ROWS.splice(ai<0?ROWS.length:ai,0,row);
+ initFilters();openTargetEditor();teRow.value=ROWS.indexOf(row);loadTargetEditor();renderAll()}
+// Years
+let YEARS={},curYear=2026;
+try{YEARS=JSON.parse(localStorage.getItem('dream2000years')||'{}');curYear=+localStorage.getItem('dream2000curYear')||2026}catch(e){}
+if(!Object.keys(YEARS).length){YEARS={};YEARS[curYear]=MONTHDATA}
+if(!YEARS[curYear])YEARS[curYear]={};
+MONTHDATA=YEARS[curYear];
+function renderYearTabs(){let el=document.getElementById('yearTabs');if(!el)return;
+ el.innerHTML=Object.keys(YEARS).sort().map(y=>`<button type="button" onclick="switchYear(${y})" style="padding:10px 18px;border:0;border-radius:12px;font-weight:800;cursor:pointer;background:${+y==curYear?'#0b9b84':'#e2e8f0'};color:${+y==curYear?'#fff':'#0f172a'}">${y}</button>`).join('')
+ +`<button type="button" onclick="closeYear()" style="padding:10px 18px;border:0;border-radius:12px;font-weight:800;cursor:pointer;background:#123a63;color:#fff">ترحيل السنة وقفل ${curYear}</button>`;
+ let ay=document.getElementById('aYear');
+ if(ay){let v=ay.value;ay.innerHTML=Object.keys(YEARS).sort().map(y=>`<option ${+y==curYear?'selected':''}>${y}</option>`).join('');if(v)ay.value=v}}
+function switchYear(y){YEARS[curYear]=MONTHDATA;curYear=+y;if(!YEARS[curYear])YEARS[curYear]={};
+ MONTHDATA=YEARS[curYear];saveMonths();renderMonths()}
+function closeYear(){if(!confirm('تقفل سنة '+curYear+' وتفتح '+(curYear+1)+'؟ داتا '+curYear+' هتفضل محفوظة في التاب بتاعها.'))return;
+ YEARS[curYear]=MONTHDATA;curYear=curYear+1;if(!YEARS[curYear])YEARS[curYear]={};
+ MONTHDATA=YEARS[curYear];curMonth=0;saveMonths();renderMonths()}
+
+loadDays();applyTargetEdits();initFilters();aMonth.innerHTML='<option value="">الحالي (التارجت)</option>'+MONTHNAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');renderYearTabs();renderUploads();renderTable();fbLoad();
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
