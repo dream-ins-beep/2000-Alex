@@ -145,7 +145,11 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 <div class="field"><label>الفئة الثانية</label><select id="fCat2" onchange="renderAnalytics()"></select></div>
 <div class="field"><label>الترتيب</label><select id="fSort" onchange="renderAnalytics()"><option value="bf">Final</option><option value="bg">EX</option><option value="bc">النسبة الموزونة</option><option value="ins">التأمين</option></select></div>
 </div>
-<div style="margin:10px 0"><button type="button" onclick="openEditorFromAnalytics()" style="padding:12px 18px;border:0;border-radius:12px;background:#123a63;color:#fff;font-weight:800;cursor:pointer">أداة تعديل التارجت</button></div><div id="snapWrap"></div><div class="kpis" id="kpis"></div>
+<div style="margin:10px 0;display:flex;gap:10px;flex-wrap:wrap"><button type="button" onclick="openSnapEditor()" style="padding:12px 18px;border:0;border-radius:12px;background:#123a63;color:#fff;font-weight:800;cursor:pointer">أداة تعديل تارجت الشهر المقفول</button><button type="button" onclick="exportSnapExcel()" style="padding:12px 18px;border:0;border-radius:12px;background:#0b9b84;color:#fff;font-weight:800;cursor:pointer">تصدير Excel الشهر المقفول</button></div>
+<div class="card hidden" id="snapEditor"><h3 id="snapEditorTitle">تعديل تارجت الشهر المقفول</h3>
+<div class="toolbar"><div class="field"><label>الصف</label><select id="seRow" onchange="loadSnapEditor()"></select></div></div>
+<div class="toolbar" id="seInputs"></div>
+<button type="button" onclick="saveSnapEditor()" style="padding:12px 18px;border:0;border-radius:12px;background:#0b9b84;color:#fff;font-weight:800;cursor:pointer">حفظ في الشهر المقفول</button></div><div id="snapWrap"></div><div class="kpis" id="kpis"></div>
 <div class="charts">
 <div class="card"><h3>نسبة الإنجاز</h3><div class="chart"><canvas id="c1"></canvas></div></div>
 <div class="card"><h3>المساهمة الموزونة</h3><div class="chart"><canvas id="c2"></canvas></div></div>
@@ -554,6 +558,36 @@ function renderSnapshotTable(snap,y,m){let wrap=document.getElementById('snapWra
   CATS.forEach((cat,i)=>{let g=i%2?'g1':'';h+=`<td class="${g}">${fmt(r.targets[i])}</td><td class="${g}">${fmt(r.achs[i])}</td><td class="${g}">${pill(c.p[i])}</td><td class="${g}">${i<12?pct(c.w[i]):'—'}</td>`});
   h+=`<td>${pct(c.bc)}</td><td>${pct(c.ins>=.9&&c.ins<1?.05:0)}</td><td>${pct(c.ins>=1?.10:0)}</td><td>${pill(c.bf)}</td><td>${pill(c.bg)}</td><td>${c.bk.toFixed(1)}</td><td>${pill(c.bl)}</td></tr>`});
  wrap.innerHTML=h+'</tbody></table></div></div>'}
+
+function getSnap(){let y=+document.getElementById('aYear').value,m=document.getElementById('aMonth').value;
+ if(m==='')return null;return{snap:(SNAPSHOTS[y]||{})[+m],y:y,m:+m}}
+function openSnapEditor(){let g=getSnap();
+ if(!g||!g.snap){alert('اختار الأول سنة وشهر مقفول مختوم من فوق');return}
+ let d=document.getElementById('snapEditor');d.classList.toggle('hidden');
+ document.getElementById('snapEditorTitle').textContent='تعديل تارجت '+MONTHNAMES[g.m]+' '+g.y+' (الشهر المقفول)';
+ document.getElementById('seRow').innerHTML=g.snap.rows.map((r,i)=>`<option value="${i}">${r.branch} — ${r.name} (${r.code})</option>`).join('');
+ loadSnapEditor()}
+function loadSnapEditor(){let g=getSnap();if(!g||!g.snap)return;
+ let r=g.snap.rows[+document.getElementById('seRow').value];if(!r)return;
+ document.getElementById('seInputs').innerHTML=CATS.map((c,i)=>`<div class="field"><label>${c[0]}</label><input type="number" id="se${i}" value="${r.targets[i]||0}"></div>`).join('')}
+function saveSnapEditor(){let g=getSnap();if(!g||!g.snap)return;
+ let rows=g.snap.rows,r=rows[+document.getElementById('seRow').value];if(!r)return;
+ r.targets=CATS.map((_,i)=>+document.getElementById('se'+i).value||0);
+ if(r.type=='branch'){let emps=rows.filter(x=>x.type=='employee'&&x.branch==r.branch);
+  emps.forEach(e=>e.targets=r.targets.map(t=>emps.length?t/emps.length:0))}
+ if(r.type=='employee'){let br=rows.find(x=>x.type=='branch'&&x.branch==r.branch);
+  let others=rows.filter(x=>x.type=='employee'&&x.branch==r.branch&&x!==r);
+  if(br&&others.length)others.forEach(o=>o.targets=br.targets.map((t,i)=>Math.max(0,t-r.targets[i])/others.length))}
+ try{localStorage.setItem('dream2000snapshots',JSON.stringify(SNAPSHOTS))}catch(e){}
+ if(typeof fbSave=='function')fbSave();
+ renderAnalytics();alert('اتحفظ التعديل في '+MONTHNAMES[g.m]+' '+g.y)}
+function exportSnapExcel(){let g=getSnap();
+ if(!g||!g.snap){alert('اختار الأول سنة وشهر مقفول مختوم من فوق');return}
+ let lines=[['Branch','Employee','Code',...CATS.flatMap(c=>[c[0]+' Target',c[0]+' Ach',c[0]+' %',c[0]+' Weighted']),'Achievement','Ins 90%','Ins 100%','Final','EX','Ins Ex','Insurance MTD'].join(',')];
+ g.snap.rows.forEach(r=>{let c=calc(r,g.snap.days.t,g.snap.days.p);
+  lines.push([r.branch,r.name,r.code,...CATS.flatMap((cat,i)=>[r.targets[i],r.achs[i],c.p[i],i<12?c.w[i]:'']),c.bc,c.ins>=.9&&c.ins<1?.05:0,c.ins>=1?.10:0,c.bf,c.bg,c.bk,c.bl].join(','))});
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'}));
+ a.download='DREAM2000-'+g.y+'-'+(g.m+1)+'.csv';a.click()}
 function openEditorFromAnalytics(){let b=document.querySelector('.tab[data-page="target"]');showPage('target',b);saveUI();openTargetEditor();document.getElementById('targetEditor').scrollIntoView({behavior:'smooth'})}
 function openTargetEditor(){let d=document.getElementById('targetEditor');d.classList.toggle('hidden');
  teRow.innerHTML=ROWS.map((r,i)=>`<option value="${i}">${r.branch} — ${r.name} (${r.code})</option>`).join('');
