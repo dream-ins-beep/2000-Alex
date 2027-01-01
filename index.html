@@ -108,7 +108,7 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 .month.ready span{background:#d9f6e3;color:#146c2e}
 .mcharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
 @media(max-width:720px){.charts{grid-template-columns:1fr}}
-</style></head><body>
+</style><style>#snapWrap table.main th,#snapWrap table.main td{border-bottom:1px solid #8fa6c2!important;border-right:1px solid #8fa6c2!important}#snapWrap tr.group-start td{border-top:5px solid #0a1f3d!important}</style></head><body>
 <header><div class="top"><div class="brand"><img src="logo.jpg" alt="Dream 2000" style="height:54px;border-radius:10px;background:#000"><div><h1>DREAM 2000</h1><p>ابانوب شكري حليم حليم · 3090</p></div></div></div>
 <nav class="tabs"><button class="tab on" data-page="target" onclick="showPage('target',this);saveUI()">التارجت</button><button class="tab" data-page="analytics" onclick="showPage('analytics',this);saveUI()">تحليل البيانات</button><button class="tab" data-page="months" onclick="showPage('months',this);saveUI()">مقارنة الشهور</button></nav></header>
 <main>
@@ -145,7 +145,7 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 <div class="field"><label>الفئة الثانية</label><select id="fCat2" onchange="renderAnalytics()"></select></div>
 <div class="field"><label>الترتيب</label><select id="fSort" onchange="renderAnalytics()"><option value="bf">Final</option><option value="bg">EX</option><option value="bc">النسبة الموزونة</option><option value="ins">التأمين</option></select></div>
 </div>
-<div id="snapWrap"></div><div class="kpis" id="kpis"></div>
+<div style="margin:10px 0"><button type="button" onclick="openEditorFromAnalytics()" style="padding:12px 18px;border:0;border-radius:12px;background:#123a63;color:#fff;font-weight:800;cursor:pointer">أداة تعديل التارجت</button></div><div id="snapWrap"></div><div class="kpis" id="kpis"></div>
 <div class="charts">
 <div class="card"><h3>نسبة الإنجاز</h3><div class="chart"><canvas id="c1"></canvas></div></div>
 <div class="card"><h3>المساهمة الموزونة</h3><div class="chart"><canvas id="c2"></canvas></div></div>
@@ -554,6 +554,7 @@ function renderSnapshotTable(snap,y,m){let wrap=document.getElementById('snapWra
   CATS.forEach((cat,i)=>{let g=i%2?'g1':'';h+=`<td class="${g}">${fmt(r.targets[i])}</td><td class="${g}">${fmt(r.achs[i])}</td><td class="${g}">${pill(c.p[i])}</td><td class="${g}">${i<12?pct(c.w[i]):'—'}</td>`});
   h+=`<td>${pct(c.bc)}</td><td>${pct(c.ins>=.9&&c.ins<1?.05:0)}</td><td>${pct(c.ins>=1?.10:0)}</td><td>${pill(c.bf)}</td><td>${pill(c.bg)}</td><td>${c.bk.toFixed(1)}</td><td>${pill(c.bl)}</td></tr>`});
  wrap.innerHTML=h+'</tbody></table></div></div>'}
+function openEditorFromAnalytics(){let b=document.querySelector('.tab[data-page="target"]');showPage('target',b);saveUI();openTargetEditor();document.getElementById('targetEditor').scrollIntoView({behavior:'smooth'})}
 function openTargetEditor(){let d=document.getElementById('targetEditor');d.classList.toggle('hidden');
  teRow.innerHTML=ROWS.map((r,i)=>`<option value="${i}">${r.branch} — ${r.name} (${r.code})</option>`).join('');
  loadTargetEditor()}
