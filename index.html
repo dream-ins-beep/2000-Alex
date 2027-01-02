@@ -110,7 +110,7 @@ table.main{min-width:2450px}table.main td{font-size:.8rem}.pill{min-width:54px;p
 @media(max-width:720px){.charts{grid-template-columns:1fr}}
 </style><style>#snapWrap table.main th,#snapWrap table.main td{border-bottom:1px solid #8fa6c2!important;border-right:1px solid #8fa6c2!important}#snapWrap tr.group-start td{border-top:5px solid #0a1f3d!important}</style></head><body>
 <header><div class="top"><div class="brand"><img src="logo.jpg" alt="Dream 2000" style="height:54px;border-radius:10px;background:#000"><div><h1>DREAM 2000</h1><p>ابانوب شكري حليم حليم · 3090</p></div></div></div>
-<nav class="tabs"><button class="tab on" data-page="target" onclick="showPage('target',this);saveUI()">التارجت</button><button class="tab" data-page="analytics" onclick="showPage('analytics',this);saveUI()">تحليل البيانات</button><button class="tab" data-page="months" onclick="showPage('months',this);saveUI()">مقارنة الشهور</button></nav><div style="text-align:center;font-size:.75rem;color:#64748b">نسخة 1 يناير — مراجعة شاملة • <span id="cloudStatus">بيحمل من الكلاود…</span></div></header>
+<nav class="tabs"><button class="tab on" data-page="target" onclick="showPage('target',this);saveUI()">التارجت</button><button class="tab" data-page="analytics" onclick="showPage('analytics',this);saveUI()">تحليل البيانات</button><button class="tab" data-page="months" onclick="showPage('months',this);saveUI()">مقارنة الشهور</button></nav><div style="text-align:center;font-size:.8rem;color:#64748b">نسخة 1 يناير — مراجعة شاملة</div><div id="cloudStatus" style="position:fixed;top:10px;left:10px;z-index:100;font-family:Cairo;font-size:.82rem;font-weight:700;padding:6px 14px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;box-shadow:0 2px 8px rgba(0,0,0,.12)">بيحمل من الكلاود…</div></header>
 <main>
 <section id="page-target">
 <div class="uploads" id="uploads"></div>
@@ -455,13 +455,13 @@ async function fbAuth(){if(fbToken&&Date.now()-fbTokenAt<50*60*1000)return fbTok
  let d=await r.json();fbToken=d.idToken||null;fbTokenAt=Date.now();
  if(d.refreshToken)localStorage.setItem('dream2000fbrefresh',d.refreshToken)}catch(e){}return fbToken}
 function fbSave(){if(!fbReady)return;clearTimeout(fbTimer);fbTimer=setTimeout(async()=>{
- let cs=document.getElementById('cloudStatus');if(cs)cs.textContent='بيحفظ على الكلاود…';
+ let cs=document.getElementById('cloudStatus');if(cs)cs.textContent='بيحفظ على الكلاود…';cs.style.background='#fef3c7';cs.style.color='#92400e';cs.style.borderColor='#f59e0b';
  for(let attempt=0;attempt<2;attempt++){try{
   let tok=await fbAuth();if(!tok)throw new Error('auth');
   let r=await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+tok,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({SOURCES:SOURCES,UPLOADED:[...UPLOADED],MONTHDATA:MONTHDATA,YEARS:YEARS,curYear:curYear,TARGET_EDITS:TARGET_EDITS,DELETED_ROWS:DELETED_ROWS,SNAPSHOTS:SNAPSHOTS,days:{t:daysTotal.value,p:daysPassed.value},updatedAt:Date.now()})});
   if(r.status==401){fbToken=null;continue}
   if(!r.ok)throw new Error('http '+r.status);
-  if(cs)cs.textContent='اتحفظ على الكلاود ✓ '+new Date().toLocaleTimeString('ar-EG');
+  if(cs)cs.textContent='اتحفظ على الكلاود ✓ ';cs.style.background='#d1fae5';cs.style.color='#065f46';cs.style.borderColor='#10b981';cs.textContent='اتحفظ على الكلاود ✓ '+new Date().toLocaleTimeString('ar-EG');
   return}catch(e){if(attempt==1&&cs)cs.textContent='الحفظ على الكلاود فشل، ما تقفلش وعدل تاني'}}},800)}
 async function fbLoad(){try{let r=await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth());let d=await r.json();
  if(d&&d.SOURCES){Object.assign(SOURCES,d.SOURCES);UPLOADED=new Set(d.UPLOADED||[]);if(d.SNAPSHOTS){SNAPSHOTS=d.SNAPSHOTS;try{localStorage.setItem('dream2000snapshots',JSON.stringify(SNAPSHOTS))}catch(e){}}if(d.DELETED_ROWS){DELETED_ROWS=d.DELETED_ROWS;saveDeleted()}if(d.TARGET_EDITS){TARGET_EDITS=d.TARGET_EDITS;applyTargetEdits()}if(d.YEARS&&Object.keys(d.YEARS).length){YEARS=d.YEARS;curYear=d.curYear||curYear;if(!YEARS[curYear])YEARS[curYear]={};MONTHDATA=YEARS[curYear]}else if(d.MONTHDATA){MONTHDATA=d.MONTHDATA;YEARS[curYear]=MONTHDATA}renderYearTabs();
