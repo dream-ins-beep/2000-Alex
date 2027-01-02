@@ -446,16 +446,23 @@ function saveDays(){try{localStorage.setItem('dream2000days',JSON.stringify({t:d
 function loadDays(){try{let d=JSON.parse(localStorage.getItem('dream2000days')||'null');
  if(d){if(d.t)daysTotal.value=d.t;if(d.p)daysPassed.value=d.p}}catch(e){}}
 const firebaseConfig={apiKey:"AIzaSyBhdPlJx8M6gJpmb2NB7VXOzqyhiPZjIzA",authDomain:"gen-lang-client-0231357063.firebaseapp.com",databaseURL:"https://gen-lang-client-0231357063-default-rtdb.firebaseio.com",projectId:"gen-lang-client-0231357063",storageBucket:"gen-lang-client-0231357063.firebasestorage.app",messagingSenderId:"865524762951",appId:"1:865524762951:web:240e579474aefc4972e462",measurementId:"G-6TW229SDGH"};
-let fbReady=false,fbTimer=null,fbToken=null;
-async function fbAuth(){if(fbToken)return fbToken;try{
+let fbReady=false,fbTimer=null,fbToken=null,fbTokenAt=0;
+async function fbAuth(){if(fbToken&&Date.now()-fbTokenAt<50*60*1000)return fbToken;fbToken=null;try{
  let rt=localStorage.getItem('dream2000fbrefresh');
  if(rt){let r=await fetch('https://securetoken.googleapis.com/v1/token?key='+firebaseConfig.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
-  let d=await r.json();if(d.id_token){fbToken=d.id_token;return fbToken}}
+  let d=await r.json();if(d.id_token){fbToken=d.id_token;fbTokenAt=Date.now();return fbToken}}
  let r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+firebaseConfig.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
- let d=await r.json();fbToken=d.idToken||null;
+ let d=await r.json();fbToken=d.idToken||null;fbTokenAt=Date.now();
  if(d.refreshToken)localStorage.setItem('dream2000fbrefresh',d.refreshToken)}catch(e){}return fbToken}
-function fbSave(){if(!fbReady)return;clearTimeout(fbTimer);fbTimer=setTimeout(async()=>{try{
- await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({SOURCES:SOURCES,UPLOADED:[...UPLOADED],MONTHDATA:MONTHDATA,YEARS:YEARS,curYear:curYear,TARGET_EDITS:TARGET_EDITS,DELETED_ROWS:DELETED_ROWS,SNAPSHOTS:SNAPSHOTS,days:{t:daysTotal.value,p:daysPassed.value},updatedAt:Date.now()})})}catch(e){}},800)}
+function fbSave(){if(!fbReady)return;clearTimeout(fbTimer);fbTimer=setTimeout(async()=>{
+ let cs=document.getElementById('cloudStatus');if(cs)cs.textContent='بيحفظ على الكلاود…';
+ for(let attempt=0;attempt<2;attempt++){try{
+  let tok=await fbAuth();if(!tok)throw new Error('auth');
+  let r=await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+tok,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({SOURCES:SOURCES,UPLOADED:[...UPLOADED],MONTHDATA:MONTHDATA,YEARS:YEARS,curYear:curYear,TARGET_EDITS:TARGET_EDITS,DELETED_ROWS:DELETED_ROWS,SNAPSHOTS:SNAPSHOTS,days:{t:daysTotal.value,p:daysPassed.value},updatedAt:Date.now()})});
+  if(r.status==401){fbToken=null;continue}
+  if(!r.ok)throw new Error('http '+r.status);
+  if(cs)cs.textContent='اتحفظ على الكلاود ✓ '+new Date().toLocaleTimeString('ar-EG');
+  return}catch(e){if(attempt==1&&cs)cs.textContent='الحفظ على الكلاود فشل، ما تقفلش وعدل تاني'}}},800)}
 async function fbLoad(){try{let r=await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth());let d=await r.json();
  if(d&&d.SOURCES){Object.assign(SOURCES,d.SOURCES);UPLOADED=new Set(d.UPLOADED||[]);if(d.SNAPSHOTS){SNAPSHOTS=d.SNAPSHOTS;try{localStorage.setItem('dream2000snapshots',JSON.stringify(SNAPSHOTS))}catch(e){}}if(d.DELETED_ROWS){DELETED_ROWS=d.DELETED_ROWS;saveDeleted()}if(d.TARGET_EDITS){TARGET_EDITS=d.TARGET_EDITS;applyTargetEdits()}if(d.YEARS&&Object.keys(d.YEARS).length){YEARS=d.YEARS;curYear=d.curYear||curYear;if(!YEARS[curYear])YEARS[curYear]={};MONTHDATA=YEARS[curYear]}else if(d.MONTHDATA){MONTHDATA=d.MONTHDATA;YEARS[curYear]=MONTHDATA}renderYearTabs();
   if(d.days){if(d.days.t)daysTotal.value=d.days.t;if(d.days.p)daysPassed.value=d.days.p}
