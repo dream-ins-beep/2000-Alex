@@ -463,11 +463,28 @@ function fbSave(){if(!fbReady)return;clearTimeout(fbTimer);fbTimer=setTimeout(as
   if(!r.ok)throw new Error('http '+r.status);
   if(cs)cs.textContent='اتحفظ على الكلاود ✓ ';cs.style.background='#d1fae5';cs.style.color='#065f46';cs.style.borderColor='#10b981';cs.textContent='اتحفظ على الكلاود ✓ '+new Date().toLocaleTimeString('ar-EG');
   return}catch(e){if(attempt==1&&cs)cs.textContent='الحفظ على الكلاود فشل، ما تقفلش وعدل تاني'}}},800)}
-async function fbLoad(){try{let r=await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+await fbAuth());let d=await r.json();
- if(d&&d.SOURCES){Object.assign(SOURCES,d.SOURCES);UPLOADED=new Set(d.UPLOADED||[]);if(d.SNAPSHOTS){SNAPSHOTS=d.SNAPSHOTS;try{localStorage.setItem('dream2000snapshots',JSON.stringify(SNAPSHOTS))}catch(e){}}if(d.DELETED_ROWS){DELETED_ROWS=d.DELETED_ROWS;saveDeleted()}if(d.TARGET_EDITS){TARGET_EDITS=d.TARGET_EDITS;applyTargetEdits()}if(d.YEARS&&Object.keys(d.YEARS).length){YEARS=d.YEARS;curYear=d.curYear||curYear;if(!YEARS[curYear])YEARS[curYear]={};MONTHDATA=YEARS[curYear]}else if(d.MONTHDATA){MONTHDATA=d.MONTHDATA;YEARS[curYear]=MONTHDATA}renderYearTabs();
-  if(d.days){if(d.days.t)daysTotal.value=d.days.t;if(d.days.p)daysPassed.value=d.days.p}
-  recompute();renderUploads();renderTable()}
- }catch(e){}fbReady=true}
+async function fbLoad(tries){tries=tries||0;
+ let cs=document.getElementById('cloudStatus');
+ try{let tok=await fbAuth();if(!tok)throw new Error('auth');
+  let r=await fetch(firebaseConfig.databaseURL+'/dream2000.json?auth='+tok);
+  if(!r.ok)throw new Error('http '+r.status);
+  let d=await r.json();if(d&&d.error)throw new Error(d.error);
+  if(d&&d.SOURCES){Object.assign(SOURCES,d.SOURCES);UPLOADED=new Set(d.UPLOADED||[]);
+   if(d.SNAPSHOTS){SNAPSHOTS=d.SNAPSHOTS;try{localStorage.setItem('dream2000snapshots',JSON.stringify(SNAPSHOTS))}catch(e){}}
+   if(d.DELETED_ROWS){DELETED_ROWS=d.DELETED_ROWS;saveDeleted()}
+   if(d.TARGET_EDITS){TARGET_EDITS=Object.assign({},TARGET_EDITS,d.TARGET_EDITS);
+    try{localStorage.setItem('dream2000targets',JSON.stringify(TARGET_EDITS))}catch(e){}}
+   if(d.YEARS&&Object.keys(d.YEARS).length){YEARS=d.YEARS;curYear=d.curYear||curYear;if(!YEARS[curYear])YEARS[curYear]={};MONTHDATA=YEARS[curYear]}
+   else if(d.MONTHDATA){MONTHDATA=d.MONTHDATA;YEARS[curYear]=MONTHDATA}
+   renderYearTabs();
+   if(d.days){if(d.days.t)daysTotal.value=d.days.t;if(d.days.p)daysPassed.value=d.days.p}
+   recompute();applyTargetEdits();renderUploads();renderTable()}
+  fbReady=true;
+  if(cs){cs.textContent='اتحمل من الكلاود ✓';cs.style.background='#d1fae5';cs.style.color='#065f46';cs.style.borderColor='#10b981'}
+ }catch(e){
+  if(tries<3){if(cs)cs.textContent='بيحاول يحمل من الكلاود تاني…';await new Promise(s=>setTimeout(s,1500));return fbLoad(tries+1)}
+  if(cs){cs.textContent='الكلاود ما اتحملش';cs.style.background='#fee2e2';cs.style.color='#991b1b';cs.style.borderColor='#ef4444'}
+ }}
 
 function rowMonth(v){if(v==null||v==='')return -1;
  let _s=String(v).trim().toLowerCase();let monthNamesEn=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
